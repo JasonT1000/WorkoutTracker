@@ -10,6 +10,8 @@ Create workouts or start a new one
 
 Display statistics about your workout history. View muscle groups trained the past week.
 
-
 ## Testing App
-npm run android
+
+- Install app with `npm i`
+- Test on android device `npm run android`
+  - If no internet you can run the dev server locally with `npx expo start --localhost`
