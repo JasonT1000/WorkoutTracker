@@ -119,12 +119,11 @@ describe('exerciseFunctions', () => {
       const weightResult = getSetInfoText(weightExerciseSet, 2); // WEIGHT
       expect(weightResult).toBe('10 reps');
 
-      // Cardio exercise without distance
+      // Cardio exercise without distance, with time only
       const cardioExerciseSet: NewRoutineExerciseSet = {
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 0,
-        distance: 0,
         time: 300,
       };
 

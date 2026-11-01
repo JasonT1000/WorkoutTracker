@@ -1,15 +1,46 @@
-import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
 import RoutineExerciseSet from '@/components/Routines/RoutineExerciseSet';
-import { TextInput, TouchableNativeFeedback } from 'react-native';
 import { ROUTES } from '@/helperFiles/helperTypes';
+import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import React from 'react';
+import { TextInput, TouchableNativeFeedback } from 'react-native';
 
 jest.mock('expo-router', () => ({
   router: {
     navigate: jest.fn(),
     push: jest.fn(),
     back: jest.fn(),
+  },
+}));
+
+jest.mock('react-native/src/private/specs_DEPRECATED/modules/NativeDevMenu', () => ({
+  __esModule: true,
+  default: {
+    show: jest.fn(),
+    reload: jest.fn(),
+    setProfilingEnabled: jest.fn(),
+    setHotLoadingEnabled: jest.fn(),
+  },
+}));
+
+jest.mock('react-native/Libraries/NativeModules/specs/NativeDevMenu', () => ({
+  __esModule: true,
+  default: {
+    show: jest.fn(),
+    reload: jest.fn(),
+    setProfilingEnabled: jest.fn(),
+    setHotLoadingEnabled: jest.fn(),
+  },
+}));
+
+jest.mock('react-native/src/private/specs_DEPRECATED/modules/NativeSettingsManager', () => ({
+  __esModule: true,
+  default: {
+    getConstants: jest.fn(() => ({})),
+    getDefaultValues: jest.fn(() => ({})),
+    setValues: jest.fn(),
+    watchKeys: jest.fn(),
+    clearWatch: jest.fn(),
   },
 }));
 
@@ -131,7 +162,7 @@ describe('RoutineExerciseSet', () => {
 
     // Change second input (reps) and blur
     fireEvent.changeText(inputs[1], '12');
-    fireEvent.blur(inputs[1]);
+    fireEvent(inputs[1], 'blur');
 
     expect(updateSet).toHaveBeenCalledWith(props.setIndex, 'weight', 45.5);
     expect(updateSet).toHaveBeenCalledWith(props.setIndex, 'reps', 12);

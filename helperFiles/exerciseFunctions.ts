@@ -49,18 +49,18 @@ export const getSetInfoText = (exerciseSet: NewWorkoutExerciseSet | NewRoutineEx
     if (exerciseSet.reps > 1) { reps = exerciseSet.reps + " reps" }
     else if (exerciseSet.reps === 1) { reps = exerciseSet.reps + " rep" }
 
-    if (exerciseSet.time && exerciseSet.time > 0) { time = formatTime(exerciseSet.time) }
+    if (exerciseSet.time !== undefined && exerciseSet.time !== null && exerciseSet.time > 0) { time = formatTime(exerciseSet.time) }
 
     switch (ExerciseTypes[exerciseTypeId]) {
         case EXERCISETYPE.BODYWEIGHT:
             return reps
         case EXERCISETYPE.WEIGHT:
             let weight: string = '';
-            if (exerciseSet.weight && exerciseSet.weight > 0) { weight = exerciseSet.weight + "kgs x" }
+            if (exerciseSet.weight !== undefined && exerciseSet.weight !== null && exerciseSet.weight > 0) { weight = exerciseSet.weight + "kgs x" }
             return weight + reps
         case EXERCISETYPE.CARDIO:
             let distance: string = '';
-            if (exerciseSet.distance && exerciseSet.distance >= 0) { distance = exerciseSet.distance + "km x" }
+            if (exerciseSet.distance !== undefined && exerciseSet.distance !== null && exerciseSet.distance >= 0) { distance = exerciseSet.distance + "km x" }
             return distance + time
         case EXERCISETYPE.STRETCH:
             return time
