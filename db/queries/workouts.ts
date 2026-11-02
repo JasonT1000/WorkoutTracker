@@ -1,18 +1,20 @@
 import { db } from "@/db/dbConnection";
 import * as schema from "@/db/schema";
 import {
-    bodyArea,
-    exerciseBodyArea,
-    routineExerciseSet,
-    workout,
-    workoutExercise,
-    workoutExerciseSet,
+  bodyArea,
+  exercise,
+  exerciseBodyArea,
+  routineExerciseSet,
+  workout,
+  workoutExercise,
+  workoutExerciseSet,
 } from "@/db/schema";
 import {
-    NewWorkoutExerciseSet,
-    WeeklyExerciseData,
+  NewWorkoutExerciseSet,
+  WeeklyExerciseData,
+  WeightChangePoint,
 } from "@/helperFiles/helperTypes";
-import { desc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 
 export const getRoutineExerciseSets = async (
   routineExerciseId: number,
@@ -97,6 +99,39 @@ const formatExerciseSetData = (
 
     return newExerciseSet;
   });
+};
+
+export const getWeightChangeSeries = async (
+  exerciseIds: number[],
+): Promise<WeightChangePoint[]> => {
+  if (!exerciseIds.length) return [];
+
+  return db
+    .select({
+      exerciseId: workoutExercise.exerciseId,
+      exerciseName: exercise.name,
+      date: sql<string>`date(${workout.datetime})`,
+      maxWeight: sql<number>`MAX(${workoutExerciseSet.weight})`,
+    })
+    .from(workoutExerciseSet)
+    .innerJoin(
+      workoutExercise,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
+    )
+    .innerJoin(workout, eq(workoutExercise.workoutId, workout.id))
+    .innerJoin(exercise, eq(workoutExercise.exerciseId, exercise.id))
+    .where(
+      and(
+        isNotNull(workoutExerciseSet.weight),
+        inArray(workoutExercise.exerciseId, exerciseIds),
+      ),
+    )
+    .groupBy(
+      workoutExercise.exerciseId,
+      exercise.name,
+      sql`date(${workout.datetime})`,
+    )
+    .orderBy(asc(sql`date(${workout.datetime})`));
 };
 
 export const getWeeklyMuscleAreaIntenity = async (): Promise<

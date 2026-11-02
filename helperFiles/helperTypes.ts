@@ -157,12 +157,20 @@ export enum ROUTES {
     CARDIOPROGRAMS = '/cardioPrograms',
     EXERCISESETMODAL = '/exerciseSetModal',
     NEWCARDIOPROGRAM = '/cardioProgramModal',
+    WEIGHTCHANGE = '/weight-change',
 }
 
 export type WeeklyExerciseData = {
     exerciseId: number,
     bodyArea: string,
     muscleIntensity: number,
+}
+
+export type WeightChangePoint = {
+    exerciseId: number,
+    exerciseName: string,
+    date: string,
+    maxWeight: number,
 }
 
 export type RGB = { r: number; g: number; b: number };

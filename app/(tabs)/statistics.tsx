@@ -1,17 +1,17 @@
 import SvgComponent from "@/components/SvgImage";
 import { getWeeklyMuscleAreaIntenity } from "@/db/queries/workouts";
 import { computeHeatmapColors } from "@/helperFiles/helperFunctions";
-import { WeeklyExercisesWithColor } from "@/helperFiles/helperTypes";
+import { ROUTES, WeeklyExercisesWithColor } from "@/helperFiles/helperTypes";
 import AntDesign from "@react-native-vector-icons/ant-design";
 import Octicons from "@react-native-vector-icons/octicons";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableNativeFeedback,
-  View,
+    Image,
+    StyleSheet,
+    Text,
+    TouchableNativeFeedback,
+    View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -115,7 +115,7 @@ export default function Statistics() {
         </TouchableNativeFeedback>
         <TouchableNativeFeedback
           onPress={() => {
-            Alert.alert("Touchable pressed");
+            router.push(ROUTES.WEIGHTCHANGE);
           }}
           background={TouchableNativeFeedback.Ripple("#5c5b5bff", false)}
         >
