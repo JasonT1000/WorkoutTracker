@@ -7,6 +7,7 @@ import {
   Easing,
   FlatList,
   Modal,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
@@ -22,6 +23,11 @@ const TYPE_ORDER: string[] = [
   EXERCISETYPE.STRETCH,
 ];
 
+/** How far (px) the handle must be dragged down before releasing closes the sheet. */
+const DISMISS_DISTANCE = 120;
+/** A downward flick faster than this (px/ms) closes the sheet regardless of distance. */
+const DISMISS_VELOCITY = 1;
+
 type ExercisePickerSheetProps = {
   visible: boolean;
   options: ProgressExerciseOption[];
@@ -32,7 +38,8 @@ type ExercisePickerSheetProps = {
 
 /**
  * Bottom sheet for choosing an exercise, with a search box and exercise type filter.
- * The search and filter reset each time the sheet opens. It slides up on open and fades out on close.
+ * The search and filter reset each time the sheet opens. It slides up on open, and can be closed by
+ * dragging the handle down (slides out) or with the close button, backdrop or back button (fades out).
  */
 export default function ExercisePickerSheet({
   visible,
@@ -50,6 +57,40 @@ export default function ExercisePickerSheet({
   useEffect(() => {
     if (!visible) translateY.setValue(height);
   }, [visible, height, translateY]);
+
+  // Dragging the handle moves the sheet with the finger. Releasing past DISMISS_DISTANCE, or with a
+  // quick downward flick, slides it off-screen and closes; otherwise it springs back.
+  const handlePanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 2,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_, gesture) => {
+          translateY.setValue(Math.max(0, gesture.dy));
+        },
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dy > DISMISS_DISTANCE || gesture.vy > DISMISS_VELOCITY) {
+            Animated.timing(translateY, {
+              toValue: height,
+              duration: 200,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: true,
+            }).start(() => onClose());
+          } else {
+            Animated.spring(translateY, {
+              toValue: 0,
+              bounciness: 4,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: true }).start();
+        },
+      }),
+    [height, onClose, translateY],
+  );
 
   const handleShow = () => {
     setSearchText("");
@@ -97,7 +138,9 @@ export default function ExercisePickerSheet({
           accessibilityLabel="Close exercise picker"
         />
         <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-          <View style={styles.handle} />
+          <View style={styles.handleArea} {...handlePanResponder.panHandlers}>
+            <View style={styles.handle} />
+          </View>
           <View style={styles.headerRow}>
             <Text style={styles.title}>Choose exercise</Text>
             <Pressable
@@ -199,13 +242,17 @@ const styles = StyleSheet.create({
     borderColor: "#2d2d2d",
     overflow: "hidden",
   },
+  handleArea: {
+    // Full-width strip so the handle is easy to grab, not just the 4px line.
+    alignItems: "center",
+    paddingTop: 10,
+    paddingBottom: 22,
+  },
   handle: {
-    alignSelf: "center",
     width: 40,
     height: 4,
     borderRadius: 2,
     backgroundColor: "#5c5b5b",
-    marginTop: 10,
   },
   headerRow: {
     flexDirection: "row",
@@ -213,7 +260,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingLeft: 16,
     paddingRight: 8,
-    paddingTop: 8,
   },
   title: {
     color: "#ffffff",
