@@ -6,7 +6,9 @@ import {
 import {
   computeAxisTicks,
   formatProgressValue,
+  formatTimerTime,
   getDefaultProgressWeight,
+  getProgressDisplay,
   getProgressMetrics,
   toTitleCase,
 } from "@/helperFiles/helperFunctions";
@@ -33,12 +35,31 @@ const METRIC_LABELS: Record<PROGRESSMETRIC, string> = {
   [PROGRESSMETRIC.WEIGHT]: "Weight",
   [PROGRESSMETRIC.REPS]: "Reps",
   [PROGRESSMETRIC.REPSATWEIGHT]: "Reps @ weight",
+  [PROGRESSMETRIC.DISTANCE]: "Distance",
+  [PROGRESSMETRIC.TIME]: "Time",
 };
 
-const AGGREGATION_OPTIONS = [
-  { value: REPAGGREGATION.MAX, label: "Best set" },
-  { value: REPAGGREGATION.SUM, label: "Total reps" },
-];
+/** Lower-case name of what each metric measures, used in subtitles and empty states. */
+const METRIC_NOUNS: Record<PROGRESSMETRIC, string> = {
+  [PROGRESSMETRIC.WEIGHT]: "weight",
+  [PROGRESSMETRIC.REPS]: "reps",
+  [PROGRESSMETRIC.REPSATWEIGHT]: "reps",
+  [PROGRESSMETRIC.DISTANCE]: "distance",
+  [PROGRESSMETRIC.TIME]: "time",
+};
+
+const formatMetricValue = (metric: PROGRESSMETRIC, value: number): string => {
+  switch (metric) {
+    case PROGRESSMETRIC.WEIGHT:
+      return `${formatProgressValue(value)} kg`;
+    case PROGRESSMETRIC.DISTANCE:
+      return `${formatProgressValue(value, 2)} km`;
+    case PROGRESSMETRIC.TIME:
+      return formatTimerTime(Math.round(value));
+    default:
+      return `${value} reps`;
+  }
+};
 
 const CHART_WIDTH = 320;
 const CHART_HEIGHT = 220;
@@ -121,7 +142,12 @@ export default function ExerciseProgressScreen() {
   const metric: PROGRESSMETRIC | undefined = availableMetrics.includes(chosenMetric)
     ? chosenMetric
     : availableMetrics[0];
+  const showAggregation = metric !== undefined && metric !== PROGRESSMETRIC.WEIGHT;
   const isRepsMetric = metric === PROGRESSMETRIC.REPS || metric === PROGRESSMETRIC.REPSATWEIGHT;
+  const aggregationOptions = [
+    { value: REPAGGREGATION.MAX, label: "Best set" },
+    { value: REPAGGREGATION.SUM, label: isRepsMetric ? "Total reps" : "Total" },
+  ];
 
   useEffect(() => {
     if (selectedExerciseId === null || metric !== PROGRESSMETRIC.REPSATWEIGHT) return;
@@ -194,15 +220,16 @@ export default function ExerciseProgressScreen() {
     }
   }, [filteredExerciseOptions, selectedExerciseId]);
 
-  const { chartPoints, yAxisTicks } = useMemo(() => {
-    if (!data?.length) {
-      return { chartPoints: [], yAxisTicks: [] };
+  const { chartPoints, yAxisTicks, axisLabel } = useMemo(() => {
+    if (!data?.length || metric === undefined) {
+      return { chartPoints: [], yAxisTicks: [], axisLabel: "" };
     }
 
-    const unit = metric === PROGRESSMETRIC.WEIGHT ? 2.5 : 1;
+    const rawValues = data.map((point) => point.value);
+    const display = getProgressDisplay(metric, rawValues);
     const { min, max, ticks } = computeAxisTicks(
-      data.map((point) => point.value),
-      unit,
+      rawValues.map((value) => value / display.scale),
+      display.tickUnit,
     );
     const range = max - min || 1;
 
@@ -221,11 +248,12 @@ export default function ExerciseProgressScreen() {
     };
 
     return {
+      axisLabel: display.axisLabel,
       yAxisTicks: ticks.map((value) => ({ value, y: valueToY(value) })),
       chartPoints: data.map((point, index) => ({
         ...point,
         x: LEFT_PADDING + 12 + index * stepX,
-        y: valueToY(point.value),
+        y: valueToY(point.value / display.scale),
       })),
     };
   }, [data, metric]);
@@ -239,19 +267,16 @@ export default function ExerciseProgressScreen() {
     metric === PROGRESSMETRIC.REPSATWEIGHT && selectedWeight !== undefined
       ? ` at ${formatProgressValue(selectedWeight)} kg`
       : "";
-  const repsDescription =
-    aggregation === REPAGGREGATION.MAX ? "Best set reps" : "Total reps";
+  const metricNoun = metric === undefined ? "" : METRIC_NOUNS[metric];
   const chartSubtitle =
     metric === PROGRESSMETRIC.WEIGHT
       ? "Max weight per day"
-      : `${repsDescription} per day${weightSuffix}`;
-  const yAxisLabel = metric === PROGRESSMETRIC.WEIGHT ? "Weight (kg)" : "Reps";
-  const valueUnit = metric === PROGRESSMETRIC.WEIGHT ? " kg" : " reps";
+      : `${aggregation === REPAGGREGATION.MAX ? "Best set" : "Total"} ${metricNoun} per day${weightSuffix}`;
 
   const emptyStateText =
     metric === PROGRESSMETRIC.REPSATWEIGHT && currentWeightOptions?.length === 0
       ? `No weighted sets logged for ${selectedExerciseName}.`
-      : `No logged ${metric === PROGRESSMETRIC.WEIGHT ? "weight" : "reps"} data found for ${selectedExerciseName}${weightSuffix}.`;
+      : `No logged ${metricNoun} data found for ${selectedExerciseName}${weightSuffix}.`;
 
   const renderContent = () => {
     if (loading || (selectedExerciseId !== null && data === null)) {
@@ -266,7 +291,7 @@ export default function ExerciseProgressScreen() {
       return (
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateText}>
-            Log a workout with a bodyweight or weighted exercise to see your progress.
+            Log a workout to see your exercise progress.
           </Text>
         </View>
       );
@@ -295,7 +320,7 @@ export default function ExerciseProgressScreen() {
             textAnchor="middle"
             transform="rotate(-90 20 110)"
           >
-            {yAxisLabel}
+            {axisLabel}
           </SvgText>
           <Line x1="62" y1="194" x2="294" y2="194" stroke="#5c5b5bff" strokeWidth={1} />
           <Line x1="62" y1="18" x2="62" y2="194" stroke="#5c5b5bff" strokeWidth={1} />
@@ -355,8 +380,8 @@ export default function ExerciseProgressScreen() {
         <View style={styles.legendRow}>
           <Text style={styles.legendLabel}>Latest</Text>
           <Text style={styles.legendValue}>
-            {formatProgressValue(chartPoints[chartPoints.length - 1].value)}
-            {valueUnit}
+            {metric !== undefined &&
+              formatMetricValue(metric, chartPoints[chartPoints.length - 1].value)}
           </Text>
         </View>
       </View>
@@ -417,9 +442,9 @@ export default function ExerciseProgressScreen() {
         />
       ) : null}
 
-      {isRepsMetric ? (
+      {showAggregation ? (
         <SegmentedControl
-          options={AGGREGATION_OPTIONS}
+          options={aggregationOptions}
           value={aggregation}
           onChange={setAggregation}
         />

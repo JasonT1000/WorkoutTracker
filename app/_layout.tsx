@@ -69,8 +69,8 @@ export default function RootLayout() {
                   options={{ headerShown: false }}
                 />
                 <Stack.Screen
-                  name="weight-change"
-                  options={{ title: "Weight Change" }}
+                  name="exercise-progress"
+                  options={{ title: "Exercise Progress" }}
                 />
                 <Stack.Screen
                   name="exerciseSetModal"

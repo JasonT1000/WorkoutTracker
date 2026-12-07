@@ -157,7 +157,7 @@ export enum ROUTES {
     CARDIOPROGRAMS = '/cardioPrograms',
     EXERCISESETMODAL = '/exerciseSetModal',
     NEWCARDIOPROGRAM = '/cardioProgramModal',
-    WEIGHTCHANGE = '/weight-change',
+    EXERCISEPROGRESS = '/exercise-progress',
 }
 
 export type WeeklyExerciseData = {
@@ -166,11 +166,40 @@ export type WeeklyExerciseData = {
     muscleIntensity: number,
 }
 
-export type WeightChangePoint = {
-    exerciseId: number,
-    exerciseName: string,
+export enum PROGRESSMETRIC {
+    WEIGHT = 'weight',
+    REPS = 'reps',
+    REPSATWEIGHT = 'repsAtWeight',
+    DISTANCE = 'distance',
+    TIME = 'time',
+}
+
+export enum REPAGGREGATION {
+    MAX = 'max',
+    SUM = 'sum',
+}
+
+export type ExerciseProgressPoint = {
     date: string,
-    maxWeight: number,
+    value: number,
+}
+
+export type ProgressExerciseOption = {
+    id: number,
+    name: string,
+    exerciseType: string,
+}
+
+export type ProgressDisplay = {
+    axisLabel: string,
+    tickUnit: number,
+    /** Raw values are divided by this before plotting, e.g. 60 to plot seconds as minutes. */
+    scale: number,
+}
+
+export type ExerciseWeightOption = {
+    weight: number,
+    sessionCount: number,
 }
 
 export type RGB = { r: number; g: number; b: number };

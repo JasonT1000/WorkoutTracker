@@ -115,7 +115,7 @@ export default function Statistics() {
         </TouchableNativeFeedback>
         <TouchableNativeFeedback
           onPress={() => {
-            router.push(ROUTES.WEIGHTCHANGE);
+            router.push(ROUTES.EXERCISEPROGRESS);
           }}
           background={TouchableNativeFeedback.Ripple("#5c5b5bff", false)}
         >
@@ -127,8 +127,8 @@ export default function Statistics() {
               color="white"
             />
             <View style={{ flex: 1 }}>
-              <Text style={styles.text}>Weight change</Text>
-              <Text style={styles.dayInfoText}>Weight change per exercise</Text>
+              <Text style={styles.text}>Exercise progress</Text>
+              <Text style={styles.dayInfoText}>Weight, reps, distance and time per exercise</Text>
             </View>
             <AntDesign name="arrow-right" size={20} color="white" />
           </View>

@@ -1,6 +1,10 @@
 import {
   EXERCISESETTYPE,
   ExerciseSetTypes,
+  EXERCISETYPE,
+  ExerciseWeightOption,
+  PROGRESSMETRIC,
+  ProgressDisplay,
   RGB,
   WeeklyExerciseData,
 } from "./helperTypes";
@@ -229,4 +233,108 @@ export const computeHeatmapColors = (areas: WeeklyExerciseData[]) => {
     intensity: a.muscleIntensity,
     color: rgbToCss(intensityToRed(a.muscleIntensity)),
   }));
+};
+
+/**
+ * Gets the progress metrics that make sense for an exercise type. The first entry is the default.
+ *
+ * @param exerciseType - The exercise type name, e.g. 'bodyweight' or 'weight'.
+ * @returns The available progress metrics, or an empty array if none apply.
+ */
+export const getProgressMetrics = (exerciseType: string): PROGRESSMETRIC[] => {
+  switch (exerciseType) {
+    case EXERCISETYPE.WEIGHT:
+      return [
+        PROGRESSMETRIC.WEIGHT,
+        PROGRESSMETRIC.REPS,
+        PROGRESSMETRIC.REPSATWEIGHT,
+      ];
+    case EXERCISETYPE.BODYWEIGHT:
+      return [PROGRESSMETRIC.REPS];
+    case EXERCISETYPE.CARDIO:
+      return [PROGRESSMETRIC.DISTANCE, PROGRESSMETRIC.TIME];
+    case EXERCISETYPE.STRETCH:
+      return [PROGRESSMETRIC.TIME];
+    default:
+      return [];
+  }
+};
+
+/**
+ * Picks the default weight for the "reps at weight" view: the weight used on the most days,
+ * preferring the heavier weight when tied.
+ *
+ * @param options - The weights used for an exercise, ordered by weight ascending.
+ * @returns The default weight, or `undefined` if there are no options.
+ */
+export const getDefaultProgressWeight = (
+  options: ExerciseWeightOption[],
+): number | undefined => {
+  let best: ExerciseWeightOption | undefined;
+  for (const option of options) {
+    if (!best || option.sessionCount >= best.sessionCount) best = option;
+  }
+  return best?.weight;
+};
+
+/**
+ * Computes evenly spaced y-axis ticks for a chart, with every tick a multiple of `unit`.
+ * Adds roughly 15% padding below the smallest value and above the largest value.
+ *
+ * @param values - The values to plot. Must not be empty.
+ * @param unit - Every tick is a multiple of this (e.g. 1 for reps, 2.5 for kg).
+ * @param tickCount - The number of ticks to return.
+ * @returns The axis minimum and maximum, and the tick values from highest to lowest.
+ */
+export const computeAxisTicks = (
+  values: number[],
+  unit: number,
+  tickCount = 5,
+): { min: number; max: number; ticks: number[] } => {
+  const minRaw = Math.min(...values);
+  const maxRaw = Math.max(...values);
+  const min = Math.max(0, Math.floor((minRaw * 0.85) / unit) * unit);
+  const target = Math.max(maxRaw * 1.15, min + unit);
+  const tickStep =
+    Math.max(1, Math.ceil((target - min) / (tickCount - 1) / unit)) * unit;
+  const max = min + tickStep * (tickCount - 1);
+  const ticks = Array.from(
+    { length: tickCount },
+    (_, index) => max - index * tickStep,
+  );
+  return { min, max, ticks };
+};
+
+/**
+ * Formats a number for display, dropping trailing zeros (e.g. 20, 22.5, 5.25).
+ *
+ * @param value - The number to format.
+ * @param decimals - The maximum number of decimal places to show.
+ */
+export const formatProgressValue = (value: number, decimals = 1): string =>
+  `${Number(value.toFixed(decimals))}`;
+
+/**
+ * Gets how a progress metric is drawn on the chart's y-axis.
+ * Time is plotted in seconds when every value is under two minutes, otherwise in minutes.
+ *
+ * @param metric - The metric being plotted.
+ * @param values - The raw values being plotted (kg, reps, km or seconds).
+ */
+export const getProgressDisplay = (
+  metric: PROGRESSMETRIC,
+  values: number[],
+): ProgressDisplay => {
+  switch (metric) {
+    case PROGRESSMETRIC.WEIGHT:
+      return { axisLabel: "Weight (kg)", tickUnit: 2.5, scale: 1 };
+    case PROGRESSMETRIC.DISTANCE:
+      return { axisLabel: "Distance (km)", tickUnit: 0.5, scale: 1 };
+    case PROGRESSMETRIC.TIME:
+      return values.length && Math.max(...values) < 120
+        ? { axisLabel: "Time (s)", tickUnit: 5, scale: 1 }
+        : { axisLabel: "Time (min)", tickUnit: 1, scale: 60 };
+    default:
+      return { axisLabel: "Reps", tickUnit: 1, scale: 1 };
+  }
 };

@@ -4,17 +4,35 @@ import {
   bodyArea,
   exercise,
   exerciseBodyArea,
+  exerciseType,
   routineExerciseSet,
   workout,
   workoutExercise,
   workoutExerciseSet,
 } from "@/db/schema";
+import { getExerciseSetTypeId } from "@/helperFiles/helperFunctions";
 import {
+  EXERCISESETTYPE,
+  EXERCISETYPE,
+  ExerciseProgressPoint,
+  ExerciseWeightOption,
   NewWorkoutExerciseSet,
+  PROGRESSMETRIC,
+  ProgressExerciseOption,
+  REPAGGREGATION,
   WeeklyExerciseData,
-  WeightChangePoint,
 } from "@/helperFiles/helperTypes";
-import { and, asc, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 
 export const getRoutineExerciseSets = async (
   routineExerciseId: number,
@@ -101,17 +119,64 @@ const formatExerciseSetData = (
   });
 };
 
-export const getWeightChangeSeries = async (
-  exerciseIds: number[],
-): Promise<WeightChangePoint[]> => {
-  if (!exerciseIds.length) return [];
+/**
+ * Set types that are excluded from progress statistics (warm-up and partial rep sets).
+ */
+const EXCLUDED_PROGRESS_SET_TYPE_IDS = [
+  getExerciseSetTypeId(EXERCISESETTYPE.WARMUP),
+  getExerciseSetTypeId(EXERCISESETTYPE.PARTIALREPS),
+];
 
+const countedProgressSet = notInArray(
+  workoutExerciseSet.exerciseSetTypeId,
+  EXCLUDED_PROGRESS_SET_TYPE_IDS,
+);
+
+const workoutDate = sql<string>`date(${workout.datetime})`;
+
+/**
+ * Gets the exercises that have at least one counted set logged.
+ */
+export const getProgressExerciseOptions = async (): Promise<
+  ProgressExerciseOption[]
+> => {
+  return db
+    .selectDistinct({
+      id: exercise.id,
+      name: exercise.name,
+      exerciseType: exerciseType.type,
+    })
+    .from(exercise)
+    .innerJoin(exerciseType, eq(exercise.exerciseTypeId, exerciseType.id))
+    .innerJoin(workoutExercise, eq(workoutExercise.exerciseId, exercise.id))
+    .innerJoin(
+      workoutExerciseSet,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
+    )
+    .where(
+      and(
+        inArray(exerciseType.type, [
+          EXERCISETYPE.BODYWEIGHT,
+          EXERCISETYPE.WEIGHT,
+          EXERCISETYPE.CARDIO,
+          EXERCISETYPE.STRETCH,
+        ]),
+        countedProgressSet,
+      ),
+    )
+    .orderBy(asc(exercise.name));
+};
+
+/**
+ * Gets the distinct weights used for an exercise, with the number of days each weight was used.
+ */
+export const getExerciseWeightOptions = async (
+  exerciseId: number,
+): Promise<ExerciseWeightOption[]> => {
   return db
     .select({
-      exerciseId: workoutExercise.exerciseId,
-      exerciseName: exercise.name,
-      date: sql<string>`date(${workout.datetime})`,
-      maxWeight: sql<number>`MAX(${workoutExerciseSet.weight})`,
+      weight: sql<number>`${workoutExerciseSet.weight}`,
+      sessionCount: sql<number>`COUNT(DISTINCT ${workoutDate})`,
     })
     .from(workoutExerciseSet)
     .innerJoin(
@@ -119,19 +184,73 @@ export const getWeightChangeSeries = async (
       eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
     )
     .innerJoin(workout, eq(workoutExercise.workoutId, workout.id))
-    .innerJoin(exercise, eq(workoutExercise.exerciseId, exercise.id))
     .where(
       and(
+        eq(workoutExercise.exerciseId, exerciseId),
+        countedProgressSet,
         isNotNull(workoutExerciseSet.weight),
-        inArray(workoutExercise.exerciseId, exerciseIds),
+        gt(workoutExerciseSet.reps, 0),
       ),
     )
-    .groupBy(
-      workoutExercise.exerciseId,
-      exercise.name,
-      sql`date(${workout.datetime})`,
+    .groupBy(workoutExerciseSet.weight)
+    .orderBy(asc(workoutExerciseSet.weight));
+};
+
+/**
+ * Gets one value per day for an exercise, ordered by date. Warm-up and partial rep sets are excluded.
+ *
+ * @param exerciseId - The exercise to get the series for.
+ * @param metric - WEIGHT: max weight; REPS: reps across all weights; REPSATWEIGHT: reps at `weight` only;
+ * DISTANCE: distance in km; TIME: time in seconds.
+ * @param aggregation - Whether to use the best set (MAX) or the total (SUM) for the day. Ignored for WEIGHT.
+ * @param weight - The weight to filter by. Required for REPSATWEIGHT.
+ */
+export const getExerciseProgressSeries = async (
+  exerciseId: number,
+  metric: PROGRESSMETRIC,
+  aggregation: REPAGGREGATION = REPAGGREGATION.MAX,
+  weight?: number,
+): Promise<ExerciseProgressPoint[]> => {
+  if (metric === PROGRESSMETRIC.REPSATWEIGHT && weight === undefined) return [];
+
+  const column = {
+    [PROGRESSMETRIC.WEIGHT]: workoutExerciseSet.weight,
+    [PROGRESSMETRIC.REPS]: workoutExerciseSet.reps,
+    [PROGRESSMETRIC.REPSATWEIGHT]: workoutExerciseSet.reps,
+    [PROGRESSMETRIC.DISTANCE]: workoutExerciseSet.distance,
+    [PROGRESSMETRIC.TIME]: workoutExerciseSet.time,
+  }[metric];
+
+  // Max weight is always the heaviest set; everything else can be the best set or the day's total.
+  const value =
+    metric !== PROGRESSMETRIC.WEIGHT && aggregation === REPAGGREGATION.SUM
+      ? sql<number>`SUM(${column})`
+      : sql<number>`MAX(${column})`;
+
+  const metricFilter =
+    metric === PROGRESSMETRIC.WEIGHT
+      ? isNotNull(column)
+      : metric === PROGRESSMETRIC.REPSATWEIGHT
+        ? and(eq(workoutExerciseSet.weight, weight!), gt(column, 0))
+        : gt(column, 0);
+
+  return db
+    .select({ date: workoutDate, value })
+    .from(workoutExerciseSet)
+    .innerJoin(
+      workoutExercise,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
     )
-    .orderBy(asc(sql`date(${workout.datetime})`));
+    .innerJoin(workout, eq(workoutExercise.workoutId, workout.id))
+    .where(
+      and(
+        eq(workoutExercise.exerciseId, exerciseId),
+        countedProgressSet,
+        metricFilter,
+      ),
+    )
+    .groupBy(workoutDate)
+    .orderBy(asc(workoutDate));
 };
 
 export const getWeeklyMuscleAreaIntenity = async (): Promise<
