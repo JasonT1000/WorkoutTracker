@@ -40,3 +40,7 @@ app-example
 
 # database setup files
 assets/databaseCreation/
+
+# personal workout history (not for distribution)
+assets/rawworkouts
+db/addPersonalWorkouts.ts

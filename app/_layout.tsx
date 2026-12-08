@@ -32,7 +32,9 @@ export default function RootLayout() {
       return;
     }
 
-    addData(db);
+    const loadData = async () => {
+      await addData(db)
+    }
 
     const load = async () => {
       // let currentDatetime = new Date().toISOString()
@@ -46,6 +48,7 @@ export default function RootLayout() {
     };
 
     // load()
+    loadData()
   }, [success]);
 
   return (
