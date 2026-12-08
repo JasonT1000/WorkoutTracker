@@ -13,7 +13,7 @@ import {
 import {
   computeRecencyWeightedBodyAreas,
   getExerciseSetTypeId,
-  getHeatmapWindowStartUTC,
+  getLastDaysStartUTC,
 } from "@/helperFiles/helperFunctions";
 import {
   EXERCISESETTYPE,
@@ -259,7 +259,20 @@ export const getExerciseProgressSeries = async (
 };
 
 /**
- * Gets the body areas worked in the last HEATMAP_WINDOW_DAYS days for the body heatmap.
+ * Gets the datetimes (UTC ISO strings) of all workouts on or after `sinceUTC`.
+ */
+export const getWorkoutDatetimesSince = async (sinceUTC: string): Promise<string[]> => {
+  const rows = await db
+    .select({ datetime: workout.datetime })
+    .from(workout)
+    .where(gte(workout.datetime, sinceUTC));
+
+  return rows.map((row) => row.datetime);
+};
+
+/**
+ * Gets the body areas worked in the last HEATMAP_WINDOW_DAYS calendar days (from local midnight,
+ * the same days as the statistics day pills) for the body heatmap.
  * Each exercise's body area intensities are scaled by reps x recency weight of its sets,
  * so recent sets count more than older ones. Warm-up sets are ignored.
  */
@@ -282,7 +295,7 @@ export const getWeeklyMuscleAreaIntenity = async (): Promise<
     .innerJoin(workout, eq(workoutExercise.workoutId, workout.id))
     .where(
       and(
-        gte(workout.datetime, getHeatmapWindowStartUTC(now)),
+        gte(workout.datetime, getLastDaysStartUTC(now)),
         notInArray(workoutExerciseSet.exerciseSetTypeId, [
           getExerciseSetTypeId(EXERCISESETTYPE.WARMUP),
         ]),

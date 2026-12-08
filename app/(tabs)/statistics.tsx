@@ -1,6 +1,15 @@
 import SvgComponent from "@/components/SvgImage";
-import { getWeeklyMuscleAreaIntenity } from "@/db/queries/workouts";
-import { computeHeatmapColors } from "@/helperFiles/helperFunctions";
+import {
+  getWeeklyMuscleAreaIntenity,
+  getWorkoutDatetimesSince,
+} from "@/db/queries/workouts";
+import {
+  computeHeatmapColors,
+  getLastDays,
+  getLastDaysStartUTC,
+  StatisticsDay,
+  toLocalDateKey,
+} from "@/helperFiles/helperFunctions";
 import { ROUTES, WeeklyExercisesWithColor } from "@/helperFiles/helperTypes";
 import AntDesign from "@react-native-vector-icons/ant-design";
 import Octicons from "@react-native-vector-icons/octicons";
@@ -19,8 +28,11 @@ export default function Statistics() {
   const [exerciseMuscleColors, setExerciseMuscleColors] = useState<
     WeeklyExercisesWithColor[]
   >([]);
+  const [days, setDays] = useState<StatisticsDay[]>(() => getLastDays());
+  // local dates ("YYYY-MM-DD") of the shown days that have a workout
+  const [workoutDays, setWorkoutDays] = useState<Set<string>>(new Set());
 
-  // Reload whenever the tab is focused so newly logged workouts show up
+  // Reload whenever the tab is focused so newly logged workouts (and a new day) show up
   useFocusEffect(
     useCallback(() => {
       const loadMuscleAreaData = async () => {
@@ -31,7 +43,16 @@ export default function Statistics() {
         }
       };
 
+      const loadWorkoutDays = async () => {
+        const now = new Date();
+        setDays(getLastDays(now));
+
+        const datetimes = await getWorkoutDatetimesSince(getLastDaysStartUTC(now));
+        setWorkoutDays(new Set(datetimes.map((datetime) => toLocalDateKey(new Date(datetime)))));
+      };
+
       loadMuscleAreaData();
+      loadWorkoutDays();
     }, []),
   );
 
@@ -49,34 +70,20 @@ export default function Statistics() {
         <View style={styles.days}>
           <Text style={styles.text}>Last 7 days body heat map</Text>
           <View style={styles.daysRowContainer}>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>M</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>18</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>T</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>19</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>W</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>20</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>T</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>20</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>F</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>20</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>S</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>20</Text>
-            </View>
-            <View style={styles.dayInfo}>
-              <Text style={styles.dayInfoText}>S</Text>
-              <Text style={[styles.dayInfoText, styles.dayNumber]}>20</Text>
-            </View>
+            {days.map((day) => (
+              <View key={day.key} style={styles.dayInfo}>
+                <Text style={styles.dayInfoText}>{day.letter}</Text>
+                <Text
+                  style={[
+                    styles.dayInfoText,
+                    styles.dayNumber,
+                    workoutDays.has(day.key) && styles.dayNumberWorkout,
+                  ]}
+                >
+                  {day.dayOfMonth}
+                </Text>
+              </View>
+            ))}
           </View>
         </View>
 
@@ -178,6 +185,8 @@ const styles = StyleSheet.create({
   dayNumber: {
     borderRadius: 100,
     padding: 8,
+  },
+  dayNumberWorkout: {
     backgroundColor: "#2ca0ffff",
   },
   imagesContainer: {

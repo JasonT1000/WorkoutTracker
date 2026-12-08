@@ -361,7 +361,7 @@ export const getProgressDisplay = (
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** How far back the body heatmap looks. */
+/** How many calendar days (including today) the body heatmap and day pills cover. */
 export const HEATMAP_WINDOW_DAYS = 7;
 
 /** Every this many days, a set counts half as much towards the body heatmap. */
@@ -372,17 +372,6 @@ export const HEATMAP_HALF_LIFE_DAYS = 2;
  * on a muscle rated 5 for that exercise (5 x 30 = 150). Anything above it is capped at full red.
  */
 export const HEATMAP_FULL_INTENSITY = 150;
-
-/**
- * Gets the start of the heatmap window (now minus `windowDays`) as a UTC ISO string,
- * so it can be compared against the UTC datetimes stored for workouts.
- */
-export const getHeatmapWindowStartUTC = (
-  now: Date = new Date(),
-  windowDays: number = HEATMAP_WINDOW_DAYS,
-): string => {
-  return new Date(now.getTime() - windowDays * MS_PER_DAY).toISOString();
-};
 
 /**
  * How much a set done at `datetime` still counts, halving every `halfLifeDays`.
@@ -428,4 +417,53 @@ export const computeRecencyWeightedBodyAreas = (
       ...area,
       muscleIntensity: area.muscleIntensity * exerciseVolume.get(area.exerciseId)!,
     }));
+};
+
+export type StatisticsDay = {
+  /** Local calendar date, "YYYY-MM-DD". */
+  key: string;
+  /** Single letter day name, e.g. "M". */
+  letter: string;
+  /** Day of the month, e.g. 8. */
+  dayOfMonth: number;
+};
+
+const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"]; // indexed by Date.getDay(), Sunday = 0
+
+/**
+ * Gets the device's local calendar date of a date as "YYYY-MM-DD".
+ */
+export const toLocalDateKey = (date: Date): string => {
+  const y = date.getFullYear();
+  const m = (date.getMonth() + 1).toString().padStart(2, "0");
+  const d = date.getDate().toString().padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+/**
+ * Gets the last `count` local calendar days, oldest first and ending with today.
+ */
+export const getLastDays = (
+  now: Date = new Date(),
+  count: number = HEATMAP_WINDOW_DAYS,
+): StatisticsDay[] => {
+  return Array.from({ length: count }, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (count - 1 - i));
+    return {
+      key: toLocalDateKey(day),
+      letter: DAY_LETTERS[day.getDay()],
+      dayOfMonth: day.getDate(),
+    };
+  });
+};
+
+/**
+ * Gets the start (local midnight) of the oldest of the last `count` days as a UTC ISO string,
+ * for querying the UTC datetimes stored for workouts.
+ */
+export const getLastDaysStartUTC = (
+  now: Date = new Date(),
+  count: number = HEATMAP_WINDOW_DAYS,
+): string => {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - (count - 1)).toISOString();
 };

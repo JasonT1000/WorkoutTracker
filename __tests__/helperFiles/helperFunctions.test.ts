@@ -17,7 +17,6 @@ describe("helperFunctions", () => {
 describe("body heatmap recency weighting", () => {
   const {
     getRecencyWeight,
-    getHeatmapWindowStartUTC,
     computeRecencyWeightedBodyAreas,
   } = require("@/helperFiles/helperFunctions");
   const now = new Date("2026-12-08T12:00:00.000Z");
@@ -34,10 +33,6 @@ describe("body heatmap recency weighting", () => {
 
   it("treats future datetimes as now", () => {
     expect(getRecencyWeight(daysAgo(-1), now, 2)).toBe(1);
-  });
-
-  it("starts the window 7 days before now", () => {
-    expect(getHeatmapWindowStartUTC(now)).toBe("2026-12-01T12:00:00.000Z");
   });
 
   it("scales body areas by reps x recency weight summed over sets", () => {
@@ -85,5 +80,35 @@ describe("computeHeatmapColors", () => {
       { bodyArea: "quads", intensity: 1, color: "rgb(180, 0, 0)" },
       { bodyArea: "glutes", intensity: 0.5, color: "rgb(218, 90, 90)" },
     ]);
+  });
+});
+
+describe("statistics day pills", () => {
+  const { getLastDays, getLastDaysStartUTC, toLocalDateKey } = require("@/helperFiles/helperFunctions");
+  const now = new Date(2026, 11, 8, 15, 30); // Tue 8 Dec 2026, local time
+
+  it("returns the last 7 days oldest first, ending today", () => {
+    expect(getLastDays(now)).toEqual([
+      { key: "2026-12-02", letter: "W", dayOfMonth: 2 },
+      { key: "2026-12-03", letter: "T", dayOfMonth: 3 },
+      { key: "2026-12-04", letter: "F", dayOfMonth: 4 },
+      { key: "2026-12-05", letter: "S", dayOfMonth: 5 },
+      { key: "2026-12-06", letter: "S", dayOfMonth: 6 },
+      { key: "2026-12-07", letter: "M", dayOfMonth: 7 },
+      { key: "2026-12-08", letter: "T", dayOfMonth: 8 },
+    ]);
+  });
+
+  it("crosses month boundaries", () => {
+    expect(getLastDays(new Date(2026, 2, 2)).map((d: { key: string }) => d.key)[0]).toBe("2026-02-24");
+  });
+
+  it("starts the query at local midnight of the oldest day", () => {
+    expect(getLastDaysStartUTC(now)).toBe(new Date(2026, 11, 2).toISOString());
+  });
+
+  it("keys a UTC datetime by its local date", () => {
+    const localEvening = new Date(2026, 11, 7, 21, 0);
+    expect(toLocalDateKey(new Date(localEvening.toISOString()))).toBe("2026-12-07");
   });
 });
