@@ -7,6 +7,7 @@ import {
 import { ActivityIndicator, useColorScheme } from "react-native";
 
 import { addData } from "@/db/addData";
+import { addPersonalWorkouts } from "@/db/addPersonalWorkouts";
 import { db } from "@/db/dbConnection";
 import migrations from "@/drizzle/migrations";
 import { DATABASE_NAME } from "@/helperFiles/constants";
@@ -34,6 +35,7 @@ export default function RootLayout() {
 
     const loadData = async () => {
       await addData(db)
+      await addPersonalWorkouts(db)
     }
 
     const load = async () => {

@@ -171,14 +171,20 @@ export const formatTimerTime = (seconds: number): string => {
   return `${hrs.toString()}hr ${mins.toString()}min ${secs.toString()}s`;
 };
 
+/**
+ * Scales muscle intensities to 0–1 against a fixed reference, so the heatmap fades as training gets older
+ * instead of always showing the most worked muscle at full intensity. Values above the reference are capped at 1.
+ *
+ * @param areas - Body areas with their total muscle intensity.
+ * @param fullIntensity - The muscle intensity that counts as fully worked (1).
+ */
 export const normalizeIntensity = (
   areas: WeeklyExerciseData[],
+  fullIntensity: number = HEATMAP_FULL_INTENSITY,
 ): WeeklyExerciseData[] => {
-  const maxIntensity = Math.max(...areas.map((a) => a.muscleIntensity));
-
   return areas.map((a) => ({
     ...a,
-    muscleIntensity: maxIntensity === 0 ? 0 : a.muscleIntensity / maxIntensity,
+    muscleIntensity: fullIntensity <= 0 ? 0 : Math.min(1, a.muscleIntensity / fullIntensity),
   }));
 };
 
@@ -225,8 +231,22 @@ export const rgbToCss = ({ r, g, b }: RGB): string => {
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 };
 
-export const computeHeatmapColors = (areas: WeeklyExerciseData[]) => {
-  const normalized = normalizeIntensity(areas);
+export const computeHeatmapColors = (
+  areas: WeeklyExerciseData[],
+  fullIntensity: number = HEATMAP_FULL_INTENSITY,
+) => {
+  // areas has one entry per exercise per body area, so total them per body area first
+  const totals = new Map<string, number>();
+  for (const a of areas) {
+    totals.set(a.bodyArea, (totals.get(a.bodyArea) ?? 0) + a.muscleIntensity);
+  }
+  const summed: WeeklyExerciseData[] = [...totals].map(([bodyArea, muscleIntensity]) => ({
+    exerciseId: 0,
+    bodyArea,
+    muscleIntensity,
+  }));
+
+  const normalized = normalizeIntensity(summed, fullIntensity);
 
   return normalized.map((a) => ({
     bodyArea: a.bodyArea,
@@ -337,4 +357,75 @@ export const getProgressDisplay = (
     default:
       return { axisLabel: "Reps", tickUnit: 1, scale: 1 };
   }
+};
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** How far back the body heatmap looks. */
+export const HEATMAP_WINDOW_DAYS = 7;
+
+/** Every this many days, a set counts half as much towards the body heatmap. */
+export const HEATMAP_HALF_LIFE_DAYS = 2;
+
+/**
+ * The muscle intensity shown as full red on the body heatmap: 3 x 10 reps done today
+ * on a muscle rated 5 for that exercise (5 x 30 = 150). Anything above it is capped at full red.
+ */
+export const HEATMAP_FULL_INTENSITY = 150;
+
+/**
+ * Gets the start of the heatmap window (now minus `windowDays`) as a UTC ISO string,
+ * so it can be compared against the UTC datetimes stored for workouts.
+ */
+export const getHeatmapWindowStartUTC = (
+  now: Date = new Date(),
+  windowDays: number = HEATMAP_WINDOW_DAYS,
+): string => {
+  return new Date(now.getTime() - windowDays * MS_PER_DAY).toISOString();
+};
+
+/**
+ * How much a set done at `datetime` still counts, halving every `halfLifeDays`.
+ *
+ * @example
+ * ```typescript
+ * getRecencyWeight(twoDaysAgo); // 0.5
+ * getRecencyWeight(fourDaysAgo); // 0.25
+ * ```
+ */
+export const getRecencyWeight = (
+  datetime: string,
+  now: Date = new Date(),
+  halfLifeDays: number = HEATMAP_HALF_LIFE_DAYS,
+): number => {
+  const daysAgo = Math.max(0, (now.getTime() - new Date(datetime).getTime()) / MS_PER_DAY);
+  return Math.pow(0.5, daysAgo / halfLifeDays);
+};
+
+/**
+ * Scales each exercise's body areas by the recency weighted volume (reps x recency weight) of its sets.
+ *
+ * @param sets - Sets in the heatmap window, with the datetime of the workout they belong to.
+ * @param bodyAreas - Body areas (with base muscle intensity) of the exercises in `sets`.
+ * @returns One entry per exercise per body area, with muscleIntensity scaled by that exercise's volume.
+ */
+export const computeRecencyWeightedBodyAreas = (
+  sets: { exerciseId: number; reps: number; datetime: string }[],
+  bodyAreas: WeeklyExerciseData[],
+  now: Date = new Date(),
+  halfLifeDays: number = HEATMAP_HALF_LIFE_DAYS,
+): WeeklyExerciseData[] => {
+  const exerciseVolume = new Map<number, number>();
+  for (const set of sets) {
+    // cardio and timed holds are logged as 1 rep, so every set counts at least once
+    const volume = Math.max(set.reps, 1) * getRecencyWeight(set.datetime, now, halfLifeDays);
+    exerciseVolume.set(set.exerciseId, (exerciseVolume.get(set.exerciseId) ?? 0) + volume);
+  }
+
+  return bodyAreas
+    .filter((area) => exerciseVolume.has(area.exerciseId))
+    .map((area) => ({
+      ...area,
+      muscleIntensity: area.muscleIntensity * exerciseVolume.get(area.exerciseId)!,
+    }));
 };

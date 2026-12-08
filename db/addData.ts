@@ -216,7 +216,7 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 2, bodyareaId: 9, muscleIntensity: 3 },
         { exerciseId: 2, bodyareaId: 7, muscleIntensity: 3 },
         { exerciseId: 2, bodyareaId: 13, muscleIntensity: 3 },
-        // pullups (bar)
+        // pullups (rings)
         { exerciseId: 3, bodyareaId: 16, muscleIntensity: 4, ismajorbodyarea: true }, //lats
         { exerciseId: 3, bodyareaId: 10, muscleIntensity: 3 },
         { exerciseId: 3, bodyareaId: 9, muscleIntensity: 2 },
@@ -241,7 +241,7 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 6, bodyareaId: 9, muscleIntensity: 3 },
         { exerciseId: 6, bodyareaId: 7, muscleIntensity: 3 },
         { exerciseId: 6, bodyareaId: 13, muscleIntensity: 3 },
-        // chinups (bar)
+        // chinups (rings)
         { exerciseId: 7, bodyareaId: 16, muscleIntensity: 4, ismajorbodyarea: true }, //lats
         { exerciseId: 7, bodyareaId: 10, muscleIntensity: 3 },
         { exerciseId: 7, bodyareaId: 9, muscleIntensity: 2 },
@@ -328,13 +328,13 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 22, bodyareaId: 8, muscleIntensity: 4, ismajorbodyarea: true }, //teresminor
         { exerciseId: 22, bodyareaId: 9, muscleIntensity: 4, ismajorbodyarea: true }, //infraspinatus
         { exerciseId: 22, bodyareaId: 1, muscleIntensity: 2 }, //traps
-        { exerciseId: 22, bodyareaId: 16, muscleIntensity: 2, ismajorbodyarea: true }, //lats
+        { exerciseId: 22, bodyareaId: 16, muscleIntensity: 2 }, //lats
         // bent over row (dumbbell)
         { exerciseId: 23, bodyareaId: 7, muscleIntensity: 5, ismajorbodyarea: true }, //teresmajor
         { exerciseId: 23, bodyareaId: 8, muscleIntensity: 4, ismajorbodyarea: true }, //teresminor
         { exerciseId: 23, bodyareaId: 9, muscleIntensity: 4, ismajorbodyarea: true }, //infraspinatus
         { exerciseId: 23, bodyareaId: 1, muscleIntensity: 2 }, //traps
-        { exerciseId: 23, bodyareaId: 16, muscleIntensity: 2, ismajorbodyarea: true }, //lats
+        { exerciseId: 23, bodyareaId: 16, muscleIntensity: 2 }, //lats
 
         // shrugs (barbell)
         { exerciseId: 24, bodyareaId: 1, muscleIntensity: 5, ismajorbodyarea: true }, //traps
@@ -412,8 +412,8 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 38, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
         // rear delt fly (dumbbell)
         { exerciseId: 39, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
-        { exerciseId: 39, bodyareaId: 5, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidSide
-        { exerciseId: 39, bodyareaId: 6, muscleIntensity: 5 }, //deltoidBack
+        { exerciseId: 39, bodyareaId: 5, muscleIntensity: 4 }, //deltoidSide
+        { exerciseId: 39, bodyareaId: 6, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidBack
 
         // seated leg curl (machine)
         { exerciseId: 40, bodyareaId: 18, muscleIntensity: 5, ismajorbodyarea: true }, //hamstrings
@@ -486,14 +486,14 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 53, bodyareaId: 4, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidfront
         { exerciseId: 53, bodyareaId: 5, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidside
         { exerciseId: 53, bodyareaId: 6, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidback
-        { exerciseId: 53, bodyareaId: 10, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+        { exerciseId: 53, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
         { exerciseId: 53, bodyareaId: 2, muscleIntensity: 3 }, //chesttop
         { exerciseId: 53, bodyareaId: 1, muscleIntensity: 3 }, //traps
         // military press (dumbbell)
         { exerciseId: 54, bodyareaId: 4, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidfront
         { exerciseId: 54, bodyareaId: 5, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidside
         { exerciseId: 54, bodyareaId: 6, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidback
-        { exerciseId: 54, bodyareaId: 10, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+        { exerciseId: 54, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
         { exerciseId: 54, bodyareaId: 2, muscleIntensity: 3 }, //chesttop
         { exerciseId: 54, bodyareaId: 1, muscleIntensity: 3 }, //traps
 
@@ -528,6 +528,448 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { exerciseId: 60, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
         { exerciseId: 60, bodyareaId: 15, muscleIntensity: 4 }, //obliques
         { exerciseId: 60, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+
+        // push up
+        { exerciseId: 61, bodyareaId: 3, muscleIntensity: 4, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 61, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 61, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 61, bodyareaId: 2, muscleIntensity: 2 }, //chestTop
+        { exerciseId: 61, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // push up (rings)
+        { exerciseId: 62, bodyareaId: 3, muscleIntensity: 5, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 62, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 62, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 62, bodyareaId: 2, muscleIntensity: 2 }, //chestTop
+        { exerciseId: 62, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        // decline push up
+        { exerciseId: 63, bodyareaId: 2, muscleIntensity: 4, ismajorbodyarea: true }, //chestTop
+        { exerciseId: 63, bodyareaId: 3, muscleIntensity: 3 }, //chestMain
+        { exerciseId: 63, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 63, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 63, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // decline push up (rings)
+        { exerciseId: 64, bodyareaId: 2, muscleIntensity: 5, ismajorbodyarea: true }, //chestTop
+        { exerciseId: 64, bodyareaId: 3, muscleIntensity: 4 }, //chestMain
+        { exerciseId: 64, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 64, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 64, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        // diamond push up
+        { exerciseId: 65, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+        { exerciseId: 65, bodyareaId: 3, muscleIntensity: 3 }, //chestMain
+        { exerciseId: 65, bodyareaId: 2, muscleIntensity: 2 }, //chestTop
+        { exerciseId: 65, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        // one arm push up (ground)
+        { exerciseId: 66, bodyareaId: 3, muscleIntensity: 5, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 66, bodyareaId: 12, muscleIntensity: 4 }, //triceps
+        { exerciseId: 66, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 66, bodyareaId: 14, muscleIntensity: 4 }, //abs
+        { exerciseId: 66, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        // one arm push up (rings)
+        { exerciseId: 67, bodyareaId: 3, muscleIntensity: 5, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 67, bodyareaId: 12, muscleIntensity: 5 }, //triceps
+        { exerciseId: 67, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 67, bodyareaId: 14, muscleIntensity: 4 }, //abs
+        { exerciseId: 67, bodyareaId: 15, muscleIntensity: 5 }, //obliques
+
+        // planche tuck hold
+        { exerciseId: 68, bodyareaId: 4, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidFront
+        { exerciseId: 68, bodyareaId: 2, muscleIntensity: 3 }, //chestTop
+        { exerciseId: 68, bodyareaId: 3, muscleIntensity: 3 }, //chestMain
+        { exerciseId: 68, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 68, bodyareaId: 14, muscleIntensity: 4 }, //abs
+        { exerciseId: 68, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+        { exerciseId: 68, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+        // l-sit hold (hanging)
+        { exerciseId: 69, bodyareaId: 14, muscleIntensity: 5, ismajorbodyarea: true }, //abs
+        { exerciseId: 69, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        { exerciseId: 69, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 69, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+        { exerciseId: 69, bodyareaId: 16, muscleIntensity: 2 }, //lats
+        // l-sit hold (floor)
+        { exerciseId: 70, bodyareaId: 14, muscleIntensity: 5, ismajorbodyarea: true }, //abs
+        { exerciseId: 70, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        { exerciseId: 70, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 70, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 70, bodyareaId: 4, muscleIntensity: 2 }, //deltoidFront
+        // front lever
+        { exerciseId: 71, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 71, bodyareaId: 14, muscleIntensity: 5, ismajorbodyarea: true }, //abs
+        { exerciseId: 71, bodyareaId: 7, muscleIntensity: 4 }, //teresmajor
+        { exerciseId: 71, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 71, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        { exerciseId: 71, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+
+        // one arm chinup (assisted)
+        { exerciseId: 72, bodyareaId: 16, muscleIntensity: 4, ismajorbodyarea: true }, //lats
+        { exerciseId: 72, bodyareaId: 10, muscleIntensity: 4, ismajorbodyarea: true }, //biceps
+        { exerciseId: 72, bodyareaId: 11, muscleIntensity: 3 }, //brachialis
+        { exerciseId: 72, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+        { exerciseId: 72, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+        { exerciseId: 72, bodyareaId: 15, muscleIntensity: 2 }, //obliques
+        // one arm chinup
+        { exerciseId: 73, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 73, bodyareaId: 10, muscleIntensity: 5, ismajorbodyarea: true }, //biceps
+        { exerciseId: 73, bodyareaId: 11, muscleIntensity: 4 }, //brachialis
+        { exerciseId: 73, bodyareaId: 13, muscleIntensity: 4 }, //forearms
+        { exerciseId: 73, bodyareaId: 7, muscleIntensity: 4 }, //teresmajor
+        { exerciseId: 73, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        // one arm chinup (negative)
+        { exerciseId: 74, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 74, bodyareaId: 10, muscleIntensity: 5, ismajorbodyarea: true }, //biceps
+        { exerciseId: 74, bodyareaId: 11, muscleIntensity: 4 }, //brachialis
+        { exerciseId: 74, bodyareaId: 13, muscleIntensity: 4 }, //forearms
+        { exerciseId: 74, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+
+        // inverted row (bar)
+        { exerciseId: 75, bodyareaId: 7, muscleIntensity: 4, ismajorbodyarea: true }, //teresmajor
+        { exerciseId: 75, bodyareaId: 8, muscleIntensity: 3, ismajorbodyarea: true }, //teresminor
+        { exerciseId: 75, bodyareaId: 9, muscleIntensity: 3, ismajorbodyarea: true }, //infraspinatus
+        { exerciseId: 75, bodyareaId: 16, muscleIntensity: 3 }, //lats
+        { exerciseId: 75, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 75, bodyareaId: 10, muscleIntensity: 3 }, //biceps
+        { exerciseId: 75, bodyareaId: 1, muscleIntensity: 2 }, //traps
+        { exerciseId: 75, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // inverted row (rings)
+        { exerciseId: 76, bodyareaId: 7, muscleIntensity: 4, ismajorbodyarea: true }, //teresmajor
+        { exerciseId: 76, bodyareaId: 8, muscleIntensity: 3, ismajorbodyarea: true }, //teresminor
+        { exerciseId: 76, bodyareaId: 9, muscleIntensity: 3, ismajorbodyarea: true }, //infraspinatus
+        { exerciseId: 76, bodyareaId: 16, muscleIntensity: 3 }, //lats
+        { exerciseId: 76, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 76, bodyareaId: 10, muscleIntensity: 3 }, //biceps
+        { exerciseId: 76, bodyareaId: 1, muscleIntensity: 2 }, //traps
+        { exerciseId: 76, bodyareaId: 14, muscleIntensity: 3 }, //abs
+
+        // tricep extension (dumbbell)
+        { exerciseId: 77, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+
+        // upright row (barbell)
+        { exerciseId: 78, bodyareaId: 5, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidSide
+        { exerciseId: 78, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 78, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 78, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+        { exerciseId: 78, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+        // upright row (dumbbell)
+        { exerciseId: 79, bodyareaId: 5, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidSide
+        { exerciseId: 79, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 79, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 79, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+        { exerciseId: 79, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+
+        // hip thrust (barbell)
+        { exerciseId: 80, bodyareaId: 19, muscleIntensity: 5, ismajorbodyarea: true }, //glutes
+        { exerciseId: 80, bodyareaId: 18, muscleIntensity: 3 }, //hamstrings
+        { exerciseId: 80, bodyareaId: 21, muscleIntensity: 2 }, //quads
+        { exerciseId: 80, bodyareaId: 17, muscleIntensity: 2 }, //lowerback
+        { exerciseId: 80, bodyareaId: 20, muscleIntensity: 2 }, //adductor
+        // hip thrust (bodyweight)
+        { exerciseId: 81, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 81, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 81, bodyareaId: 21, muscleIntensity: 1 }, //quads
+        { exerciseId: 81, bodyareaId: 17, muscleIntensity: 1 }, //lowerback
+
+        // pistol squat
+        { exerciseId: 82, bodyareaId: 21, muscleIntensity: 5, ismajorbodyarea: true }, //quads
+        { exerciseId: 82, bodyareaId: 19, muscleIntensity: 4 }, //glutes
+        { exerciseId: 82, bodyareaId: 18, muscleIntensity: 3 }, //hamstrings
+        { exerciseId: 82, bodyareaId: 20, muscleIntensity: 3 }, //adductor
+        { exerciseId: 82, bodyareaId: 22, muscleIntensity: 2 }, //calves
+        { exerciseId: 82, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // pistol squat (weight)
+        { exerciseId: 83, bodyareaId: 21, muscleIntensity: 5, ismajorbodyarea: true }, //quads
+        { exerciseId: 83, bodyareaId: 19, muscleIntensity: 5 }, //glutes
+        { exerciseId: 83, bodyareaId: 18, muscleIntensity: 3 }, //hamstrings
+        { exerciseId: 83, bodyareaId: 20, muscleIntensity: 3 }, //adductor
+        { exerciseId: 83, bodyareaId: 22, muscleIntensity: 2 }, //calves
+        { exerciseId: 83, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        // sissy squat
+        { exerciseId: 84, bodyareaId: 21, muscleIntensity: 5, ismajorbodyarea: true }, //quads
+        { exerciseId: 84, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        { exerciseId: 84, bodyareaId: 22, muscleIntensity: 2 }, //calves
+        // sissy squat (weight)
+        { exerciseId: 85, bodyareaId: 21, muscleIntensity: 5, ismajorbodyarea: true }, //quads
+        { exerciseId: 85, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        { exerciseId: 85, bodyareaId: 22, muscleIntensity: 2 }, //calves
+
+        // turkish get up
+        { exerciseId: 86, bodyareaId: 4, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidFront
+        { exerciseId: 86, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 86, bodyareaId: 5, muscleIntensity: 3 }, //deltoidSide
+        { exerciseId: 86, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        { exerciseId: 86, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 86, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 86, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 86, bodyareaId: 1, muscleIntensity: 2 }, //traps
+        // clean and jerk
+        { exerciseId: 87, bodyareaId: 21, muscleIntensity: 4, ismajorbodyarea: true }, //quads
+        { exerciseId: 87, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 87, bodyareaId: 4, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidFront
+        { exerciseId: 87, bodyareaId: 18, muscleIntensity: 4 }, //hamstrings
+        { exerciseId: 87, bodyareaId: 1, muscleIntensity: 4 }, //traps
+        { exerciseId: 87, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 87, bodyareaId: 17, muscleIntensity: 3 }, //lowerback
+        { exerciseId: 87, bodyareaId: 22, muscleIntensity: 3 }, //calves
+        { exerciseId: 87, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // power clean
+        { exerciseId: 88, bodyareaId: 18, muscleIntensity: 4, ismajorbodyarea: true }, //hamstrings
+        { exerciseId: 88, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 88, bodyareaId: 1, muscleIntensity: 5, ismajorbodyarea: true }, //traps
+        { exerciseId: 88, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 88, bodyareaId: 17, muscleIntensity: 3 }, //lowerback
+        { exerciseId: 88, bodyareaId: 22, muscleIntensity: 3 }, //calves
+        { exerciseId: 88, bodyareaId: 13, muscleIntensity: 3 }, //forearms
+        { exerciseId: 88, bodyareaId: 4, muscleIntensity: 2 }, //deltoidFront
+        // snatch
+        { exerciseId: 89, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 89, bodyareaId: 18, muscleIntensity: 4, ismajorbodyarea: true }, //hamstrings
+        { exerciseId: 89, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 89, bodyareaId: 21, muscleIntensity: 4 }, //quads
+        { exerciseId: 89, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 89, bodyareaId: 5, muscleIntensity: 3 }, //deltoidSide
+        { exerciseId: 89, bodyareaId: 17, muscleIntensity: 3 }, //lowerback
+        { exerciseId: 89, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        { exerciseId: 89, bodyareaId: 12, muscleIntensity: 2 }, //triceps
+        // power snatch
+        { exerciseId: 90, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 90, bodyareaId: 18, muscleIntensity: 4, ismajorbodyarea: true }, //hamstrings
+        { exerciseId: 90, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 90, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 90, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 90, bodyareaId: 5, muscleIntensity: 3 }, //deltoidSide
+        { exerciseId: 90, bodyareaId: 17, muscleIntensity: 3 }, //lowerback
+        { exerciseId: 90, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        { exerciseId: 90, bodyareaId: 12, muscleIntensity: 2 }, //triceps
+
+        // tricep pulldown (rope)
+        { exerciseId: 91, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+
+        // calf press (machine)
+        { exerciseId: 92, bodyareaId: 22, muscleIntensity: 5, ismajorbodyarea: true }, //calves
+        // standing calf raise (machine)
+        { exerciseId: 93, bodyareaId: 22, muscleIntensity: 5, ismajorbodyarea: true }, //calves
+        // front calf raise
+        { exerciseId: 94, bodyareaId: 22, muscleIntensity: 3, ismajorbodyarea: true }, //calves
+
+        // powell raise
+        { exerciseId: 95, bodyareaId: 5, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidSide
+        { exerciseId: 95, bodyareaId: 9, muscleIntensity: 3 }, //infraspinatus
+        { exerciseId: 95, bodyareaId: 6, muscleIntensity: 2 }, //deltoidBack
+        // powell raise (rear)
+        { exerciseId: 96, bodyareaId: 6, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidBack
+        { exerciseId: 96, bodyareaId: 9, muscleIntensity: 3 }, //infraspinatus
+        { exerciseId: 96, bodyareaId: 8, muscleIntensity: 3 }, //teresminor
+        // external rotator
+        { exerciseId: 97, bodyareaId: 9, muscleIntensity: 5, ismajorbodyarea: true }, //infraspinatus
+        { exerciseId: 97, bodyareaId: 8, muscleIntensity: 5, ismajorbodyarea: true }, //teresminor
+        { exerciseId: 97, bodyareaId: 6, muscleIntensity: 2 }, //deltoidBack
+        // incline lateral raise
+        { exerciseId: 98, bodyareaId: 5, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidSide
+        { exerciseId: 98, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 98, bodyareaId: 4, muscleIntensity: 2 }, //deltoidFront
+        // rear lateral row
+        { exerciseId: 99, bodyareaId: 6, muscleIntensity: 5, ismajorbodyarea: true }, //deltoidBack
+        { exerciseId: 99, bodyareaId: 9, muscleIntensity: 3 }, //infraspinatus
+        { exerciseId: 99, bodyareaId: 8, muscleIntensity: 3 }, //teresminor
+        { exerciseId: 99, bodyareaId: 1, muscleIntensity: 3 }, //traps
+        { exerciseId: 99, bodyareaId: 7, muscleIntensity: 2 }, //teresmajor
+        { exerciseId: 99, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+
+        // renegade row
+        { exerciseId: 100, bodyareaId: 16, muscleIntensity: 4, ismajorbodyarea: true }, //lats
+        { exerciseId: 100, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 100, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        { exerciseId: 100, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+        { exerciseId: 100, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 100, bodyareaId: 10, muscleIntensity: 3 }, //biceps
+        { exerciseId: 100, bodyareaId: 12, muscleIntensity: 2 }, //triceps
+        { exerciseId: 100, bodyareaId: 3, muscleIntensity: 2 }, //chestMain
+        // plank lateral pull
+        { exerciseId: 101, bodyareaId: 16, muscleIntensity: 4, ismajorbodyarea: true }, //lats
+        { exerciseId: 101, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 101, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        { exerciseId: 101, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+        { exerciseId: 101, bodyareaId: 12, muscleIntensity: 2 }, //triceps
+
+        // band pull apart
+        { exerciseId: 102, bodyareaId: 6, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidBack
+        { exerciseId: 102, bodyareaId: 1, muscleIntensity: 3 }, //traps
+        { exerciseId: 102, bodyareaId: 9, muscleIntensity: 3 }, //infraspinatus
+        { exerciseId: 102, bodyareaId: 8, muscleIntensity: 3 }, //teresminor
+        // band pull (traps)
+        { exerciseId: 103, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 103, bodyareaId: 6, muscleIntensity: 3 }, //deltoidBack
+        { exerciseId: 103, bodyareaId: 9, muscleIntensity: 2 }, //infraspinatus
+        // bow pull
+        { exerciseId: 104, bodyareaId: 6, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidBack
+        { exerciseId: 104, bodyareaId: 1, muscleIntensity: 3 }, //traps
+        { exerciseId: 104, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+        { exerciseId: 104, bodyareaId: 9, muscleIntensity: 2 }, //infraspinatus
+        { exerciseId: 104, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+
+        // tricep pullover
+        { exerciseId: 105, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+        { exerciseId: 105, bodyareaId: 16, muscleIntensity: 3 }, //lats
+        { exerciseId: 105, bodyareaId: 3, muscleIntensity: 2 }, //chestMain
+        // tricep extension (bodyweight)
+        { exerciseId: 106, bodyareaId: 12, muscleIntensity: 5, ismajorbodyarea: true }, //triceps
+        { exerciseId: 106, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        { exerciseId: 106, bodyareaId: 4, muscleIntensity: 2 }, //deltoidFront
+        // hammer curl (dumbbell)
+        { exerciseId: 107, bodyareaId: 11, muscleIntensity: 5, ismajorbodyarea: true }, //brachialis
+        { exerciseId: 107, bodyareaId: 10, muscleIntensity: 4 }, //biceps
+        { exerciseId: 107, bodyareaId: 13, muscleIntensity: 4 }, //forearms
+
+        // chest press (machine)
+        { exerciseId: 108, bodyareaId: 3, muscleIntensity: 5, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 108, bodyareaId: 2, muscleIntensity: 3 }, //chestTop
+        { exerciseId: 108, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 108, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        // incline press (machine)
+        { exerciseId: 109, bodyareaId: 2, muscleIntensity: 5, ismajorbodyarea: true }, //chestTop
+        { exerciseId: 109, bodyareaId: 3, muscleIntensity: 3 }, //chestMain
+        { exerciseId: 109, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 109, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+
+        // back crunch (machine)
+        { exerciseId: 110, bodyareaId: 17, muscleIntensity: 5, ismajorbodyarea: true }, //lowerback
+        { exerciseId: 110, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 110, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        // superman
+        { exerciseId: 111, bodyareaId: 17, muscleIntensity: 4, ismajorbodyarea: true }, //lowerback
+        { exerciseId: 111, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 111, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 111, bodyareaId: 6, muscleIntensity: 2 }, //deltoidBack
+        // lower back curl
+        { exerciseId: 112, bodyareaId: 17, muscleIntensity: 4, ismajorbodyarea: true }, //lowerback
+        { exerciseId: 112, bodyareaId: 19, muscleIntensity: 2 }, //glutes
+        { exerciseId: 112, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+
+        // stiff legged deadlift (barbell)
+        { exerciseId: 113, bodyareaId: 18, muscleIntensity: 5, ismajorbodyarea: true }, //hamstrings
+        { exerciseId: 113, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 113, bodyareaId: 17, muscleIntensity: 4 }, //lowerback
+        { exerciseId: 113, bodyareaId: 1, muscleIntensity: 2 }, //traps
+        { exerciseId: 113, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+        // seated deadlift (dumbbell)
+        { exerciseId: 114, bodyareaId: 17, muscleIntensity: 4, ismajorbodyarea: true }, //lowerback
+        { exerciseId: 114, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 114, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 114, bodyareaId: 1, muscleIntensity: 2 }, //traps
+        { exerciseId: 114, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+
+        // squat hold
+        { exerciseId: 115, bodyareaId: 21, muscleIntensity: 4, ismajorbodyarea: true }, //quads
+        { exerciseId: 115, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 115, bodyareaId: 20, muscleIntensity: 2 }, //adductor
+        { exerciseId: 115, bodyareaId: 22, muscleIntensity: 1 }, //calves
+        // one leg assisted squat
+        { exerciseId: 116, bodyareaId: 21, muscleIntensity: 4, ismajorbodyarea: true }, //quads
+        { exerciseId: 116, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 116, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 116, bodyareaId: 20, muscleIntensity: 2 }, //adductor
+        { exerciseId: 116, bodyareaId: 22, muscleIntensity: 1 }, //calves
+
+        // one arm pullup
+        { exerciseId: 117, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 117, bodyareaId: 10, muscleIntensity: 4, ismajorbodyarea: true }, //biceps
+        { exerciseId: 117, bodyareaId: 7, muscleIntensity: 4 }, //teresmajor
+        { exerciseId: 117, bodyareaId: 13, muscleIntensity: 4 }, //forearms
+        { exerciseId: 117, bodyareaId: 11, muscleIntensity: 3 }, //brachialis
+        { exerciseId: 117, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        // wide chinup
+        { exerciseId: 118, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 118, bodyareaId: 10, muscleIntensity: 3 }, //biceps
+        { exerciseId: 118, bodyareaId: 7, muscleIntensity: 3 }, //teresmajor
+        { exerciseId: 118, bodyareaId: 9, muscleIntensity: 2 }, //infraspinatus
+        { exerciseId: 118, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+        // wide pullup
+        { exerciseId: 119, bodyareaId: 16, muscleIntensity: 5, ismajorbodyarea: true }, //lats
+        { exerciseId: 119, bodyareaId: 7, muscleIntensity: 4 }, //teresmajor
+        { exerciseId: 119, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+        { exerciseId: 119, bodyareaId: 9, muscleIntensity: 2 }, //infraspinatus
+        { exerciseId: 119, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+
+        // isometric push up hold
+        { exerciseId: 120, bodyareaId: 3, muscleIntensity: 4, ismajorbodyarea: true }, //chestMain
+        { exerciseId: 120, bodyareaId: 4, muscleIntensity: 4 }, //deltoidFront
+        { exerciseId: 120, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 120, bodyareaId: 14, muscleIntensity: 3 }, //abs
+        // planche tuck to l-sit
+        { exerciseId: 121, bodyareaId: 4, muscleIntensity: 4, ismajorbodyarea: true }, //deltoidFront
+        { exerciseId: 121, bodyareaId: 14, muscleIntensity: 5, ismajorbodyarea: true }, //abs
+        { exerciseId: 121, bodyareaId: 12, muscleIntensity: 3 }, //triceps
+        { exerciseId: 121, bodyareaId: 3, muscleIntensity: 2 }, //chestMain
+        { exerciseId: 121, bodyareaId: 21, muscleIntensity: 2 }, //quads
+
+        // lying overhead kettlebell squat
+        { exerciseId: 122, bodyareaId: 21, muscleIntensity: 4, ismajorbodyarea: true }, //quads
+        { exerciseId: 122, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 122, bodyareaId: 15, muscleIntensity: 3 }, //obliques
+        { exerciseId: 122, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 122, bodyareaId: 4, muscleIntensity: 3 }, //deltoidFront
+        { exerciseId: 122, bodyareaId: 12, muscleIntensity: 2 }, //triceps
+        // one foot around the world (kettlebell)
+        { exerciseId: 123, bodyareaId: 19, muscleIntensity: 4, ismajorbodyarea: true }, //glutes
+        { exerciseId: 123, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 123, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        { exerciseId: 123, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 123, bodyareaId: 22, muscleIntensity: 3 }, //calves
+        { exerciseId: 123, bodyareaId: 20, muscleIntensity: 2 }, //adductor
+        { exerciseId: 123, bodyareaId: 13, muscleIntensity: 2 }, //forearms
+        // fireman carry (kettlebell)
+        { exerciseId: 124, bodyareaId: 1, muscleIntensity: 4, ismajorbodyarea: true }, //traps
+        { exerciseId: 124, bodyareaId: 14, muscleIntensity: 4, ismajorbodyarea: true }, //abs
+        { exerciseId: 124, bodyareaId: 15, muscleIntensity: 4 }, //obliques
+        { exerciseId: 124, bodyareaId: 13, muscleIntensity: 4 }, //forearms
+        { exerciseId: 124, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 124, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 124, bodyareaId: 17, muscleIntensity: 3 }, //lowerback
+        { exerciseId: 124, bodyareaId: 22, muscleIntensity: 2 }, //calves
+        // reverse sled
+        { exerciseId: 125, bodyareaId: 21, muscleIntensity: 5, ismajorbodyarea: true }, //quads
+        { exerciseId: 125, bodyareaId: 22, muscleIntensity: 4 }, //calves
+        { exerciseId: 125, bodyareaId: 19, muscleIntensity: 3 }, //glutes
+        { exerciseId: 125, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+
+        // forearm flexor curl
+        { exerciseId: 126, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // forearm extension curl
+        { exerciseId: 127, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // forearm raise
+        { exerciseId: 128, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        { exerciseId: 128, bodyareaId: 11, muscleIntensity: 2 }, //brachialis
+        // plate wrist curl
+        { exerciseId: 129, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // wrist curl
+        { exerciseId: 130, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // reverse wrist curl
+        { exerciseId: 131, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // kettlebell extension curl
+        { exerciseId: 132, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // ulnar deviation curl
+        { exerciseId: 133, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // pronation curl
+        { exerciseId: 134, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        // supination curl
+        { exerciseId: 135, bodyareaId: 13, muscleIntensity: 5, ismajorbodyarea: true }, //forearms
+        { exerciseId: 135, bodyareaId: 10, muscleIntensity: 2 }, //biceps
+        // thumb raise
+        { exerciseId: 136, bodyareaId: 13, muscleIntensity: 4, ismajorbodyarea: true }, //forearms
+        // left right twist
+        { exerciseId: 137, bodyareaId: 13, muscleIntensity: 4, ismajorbodyarea: true }, //forearms
+
+        // skipping
+        { exerciseId: 138, bodyareaId: 22, muscleIntensity: 5, ismajorbodyarea: true }, //calves
+        { exerciseId: 138, bodyareaId: 21, muscleIntensity: 3 }, //quads
+        { exerciseId: 138, bodyareaId: 19, muscleIntensity: 2 }, //glutes
+        { exerciseId: 138, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 138, bodyareaId: 14, muscleIntensity: 2 }, //abs
+        // yoga
+        { exerciseId: 139, bodyareaId: 18, muscleIntensity: 2 }, //hamstrings
+        { exerciseId: 139, bodyareaId: 17, muscleIntensity: 2 }, //lowerback
+        { exerciseId: 139, bodyareaId: 19, muscleIntensity: 2 }, //glutes
+        { exerciseId: 139, bodyareaId: 21, muscleIntensity: 2 }, //quads
+        { exerciseId: 139, bodyareaId: 22, muscleIntensity: 2 }, //calves
+        { exerciseId: 139, bodyareaId: 14, muscleIntensity: 2 }, //abs
     ])
 
     await db.insert(routine).values([

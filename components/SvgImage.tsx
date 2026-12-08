@@ -11,11 +11,16 @@ interface SVGRProps {
 }
 
 function getFillColor(heatmap: { bodyArea: string, intensity: number, color: string}[] | [], pathId: string):string {
-    const isBodyMatch = heatmap.find(area =>
+    // Several body areas can share a path (e.g. triceps and brachialis), so use the most intense one
+    const matches = heatmap.filter(area =>
         getMappedValues(area.bodyArea).includes(pathId)
     );
+    const strongest = matches.reduce<typeof matches[number] | undefined>(
+        (best, area) => (!best || area.intensity > best.intensity ? area : best),
+        undefined
+    );
 
-    return isBodyMatch?.color ?? "#999999";
+    return strongest?.color ?? "#999999";
 }
 
 /* SVGR has dropped some elements not supported by react-native-svg: title */

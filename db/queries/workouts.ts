@@ -10,7 +10,11 @@ import {
   workoutExercise,
   workoutExerciseSet,
 } from "@/db/schema";
-import { getExerciseSetTypeId } from "@/helperFiles/helperFunctions";
+import {
+  computeRecencyWeightedBodyAreas,
+  getExerciseSetTypeId,
+  getHeatmapWindowStartUTC,
+} from "@/helperFiles/helperFunctions";
 import {
   EXERCISESETTYPE,
   EXERCISETYPE,
@@ -28,6 +32,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   notInArray,
@@ -253,61 +258,52 @@ export const getExerciseProgressSeries = async (
     .orderBy(asc(workoutDate));
 };
 
+/**
+ * Gets the body areas worked in the last HEATMAP_WINDOW_DAYS days for the body heatmap.
+ * Each exercise's body area intensities are scaled by reps x recency weight of its sets,
+ * so recent sets count more than older ones. Warm-up sets are ignored.
+ */
 export const getWeeklyMuscleAreaIntenity = async (): Promise<
   WeeklyExerciseData[]
 > => {
-  const workoutExercisesWithCount = await db
+  const now = new Date();
+
+  const sets = await db
     .select({
       exerciseId: workoutExercise.exerciseId,
-      count: sql<number>`COUNT(*)`,
+      reps: workoutExerciseSet.reps,
+      datetime: workout.datetime,
     })
-    .from(workoutExercise)
+    .from(workoutExerciseSet)
     .innerJoin(
-      workout,
-      gt(
-        workout.datetime,
-        sql`strftime('%Y-%m-%dT00:00:00Z', 'now', 'utc', 'weekday 1', '-7 days')`,
-      ),
+      workoutExercise,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
     )
-    .where(eq(workout.id, workoutExercise.workoutId))
-    .groupBy(workoutExercise.exerciseId);
-
-  console.log("&&&&&&&&&&&&&&&&& Current week workout ids");
-  console.log(workoutExercisesWithCount);
-
-  const bodyareaData = await Promise.all(
-    workoutExercisesWithCount.map(async (exercise) => {
-      const bodyareas = await db
-        .select({
-          exerciseId: exerciseBodyArea.exerciseId,
-          bodyArea: bodyArea.name,
-          muscleIntensity: exerciseBodyArea.muscleIntensity,
-        })
-        .from(exerciseBodyArea)
-        .innerJoin(bodyArea, eq(exerciseBodyArea.bodyareaId, bodyArea.id))
-        .where(eq(exerciseBodyArea.exerciseId, exercise.exerciseId));
-
-      return bodyareas;
-    }),
-  );
-
-  console.log("Body area data = ");
-  console.log(bodyareaData);
-
-  // Getting error line 104 'Cannot read property 'exerciseId' of undefined
-  const weeklyMuscleIntensity = bodyareaData.map((bodyareaData, index) => {
-    const match = workoutExercisesWithCount.find(
-      (c) => c.exerciseId === bodyareaData[index].exerciseId,
+    .innerJoin(workout, eq(workoutExercise.workoutId, workout.id))
+    .where(
+      and(
+        gte(workout.datetime, getHeatmapWindowStartUTC(now)),
+        notInArray(workoutExerciseSet.exerciseSetTypeId, [
+          getExerciseSetTypeId(EXERCISESETTYPE.WARMUP),
+        ]),
+      ),
     );
 
-    bodyareaData[index].muscleIntensity =
-      bodyareaData[index].muscleIntensity * (match?.count ?? 1);
+  if (sets.length === 0) {
+    return [];
+  }
 
-    return bodyareaData;
-  });
+  const exerciseIds = [...new Set(sets.map((set) => set.exerciseId))];
 
-  console.log("weeklyMuscleIntensity");
-  console.log(weeklyMuscleIntensity);
+  const bodyAreas = await db
+    .select({
+      exerciseId: exerciseBodyArea.exerciseId,
+      bodyArea: bodyArea.name,
+      muscleIntensity: exerciseBodyArea.muscleIntensity,
+    })
+    .from(exerciseBodyArea)
+    .innerJoin(bodyArea, eq(exerciseBodyArea.bodyareaId, bodyArea.id))
+    .where(inArray(exerciseBodyArea.exerciseId, exerciseIds));
 
-  return weeklyMuscleIntensity.flat();
+  return computeRecencyWeightedBodyAreas(sets, bodyAreas, now);
 };

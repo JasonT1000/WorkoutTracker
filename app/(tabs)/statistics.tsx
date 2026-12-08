@@ -4,8 +4,8 @@ import { computeHeatmapColors } from "@/helperFiles/helperFunctions";
 import { ROUTES, WeeklyExercisesWithColor } from "@/helperFiles/helperTypes";
 import AntDesign from "@react-native-vector-icons/ant-design";
 import Octicons from "@react-native-vector-icons/octicons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
     Image,
     StyleSheet,
@@ -20,17 +20,20 @@ export default function Statistics() {
     WeeklyExercisesWithColor[]
   >([]);
 
-  useEffect(() => {
-    const loadMuscleAreaData = async () => {
-      const muscleAreas = await getMuscleAreas();
+  // Reload whenever the tab is focused so newly logged workouts show up
+  useFocusEffect(
+    useCallback(() => {
+      const loadMuscleAreaData = async () => {
+        const muscleAreas = await getMuscleAreas();
 
-      if (muscleAreas) {
-        setExerciseMuscleColors(muscleAreas);
-      }
-    };
+        if (muscleAreas) {
+          setExerciseMuscleColors(muscleAreas);
+        }
+      };
 
-    loadMuscleAreaData();
-  }, []);
+      loadMuscleAreaData();
+    }, []),
+  );
 
   const getMuscleAreas = async (): Promise<
     { bodyArea: string; intensity: number; color: string }[]

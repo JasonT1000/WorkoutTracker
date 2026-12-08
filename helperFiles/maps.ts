@@ -4,7 +4,7 @@
  * associated with that group for use in muscle visualization or selection.
  */
 const muscleMap: Record<string, string[]> = {
-  traps: ["traps_f_left", "traps_f_right", "traps_b_left", "traps_b_right"],
+  traps: ["traps_f_left", "traps_f_right", "trap_b_left", "trap_b_right"],
   chestTop: ["chest_f_top_left", "chest_f_top_right"],
   chestMain: ["chest_f_main_left", "chest_f_main_right"],
   deltoidFront: ["deltoid_f_front_left", "deltoid_f_front_right"],
@@ -43,10 +43,10 @@ const muscleMap: Record<string, string[]> = {
     "abs_f_h",
   ],
   absObliques: [
-    "abs_oblique_f_left",
-    "abs_oblique_f_right",
-    "abs_oblique_b_left",
-    "abs_oblique_b_right",
+    "abs_f_oblique_left",
+    "abs_f_oblique_right",
+    "abs_b_oblique_left",
+    "abs_b_oblique_right",
   ],
   lats: [
     "latimus_f_left",
@@ -56,7 +56,7 @@ const muscleMap: Record<string, string[]> = {
   ],
   lowerback: ["lowerback_b_"],
   hamstrings: ["hamstrings_b_left", "hamstrings_b_right"],
-  glutes: ["glutes_b_"],
+  glutes: ["glutes_b"],
   adductor: [
     "adductor_f_left",
     "adductor_f_right",
@@ -64,7 +64,7 @@ const muscleMap: Record<string, string[]> = {
     "adductor_b_right",
   ],
   quads: ["quads_f_left", "quads_f_right", "quads_b_left", "quads_b_right"],
-  calfs: [
+  calves: [
     "calf_f_left_a",
     "calf_f_left_b",
     "calf_f_right_a",
