@@ -16,11 +16,11 @@ import Octicons from "@react-native-vector-icons/octicons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    Image,
-    StyleSheet,
-    Text,
-    TouchableNativeFeedback,
-    View
+  Image,
+  StyleSheet,
+  Text,
+  TouchableNativeFeedback,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -159,10 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
   },
 
-  topSectionContainer: {
-    borderWidth: 1,
-    borderColor: "yellow",
-  },
+  topSectionContainer: {},
   days: {},
   daysRowContainer: {
     flexDirection: "row",
@@ -191,8 +188,6 @@ const styles = StyleSheet.create({
   },
   imagesContainer: {
     height: 250,
-    borderWidth: 1,
-    borderColor: "red",
   },
   imageSvg: {
     alignSelf: "center",
@@ -207,8 +202,6 @@ const styles = StyleSheet.create({
 
   bottomSectionContainer: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: "green",
     backgroundColor: "#999999",
     rowGap: 1,
   },
