@@ -1,7 +1,7 @@
 import InfoContainer from '@/components/InfoContainer';
 import OptionsHeader from '@/components/OptionsHeader';
 import WorkoutExercise from '@/components/Workouts/WorkoutExercise';
-import { insertWorkout, insertWorkoutExercises } from '@/db/inserts';
+import { saveWorkoutToDb } from '@/db/inserts';
 import { getPreviousWorkoutSets } from '@/db/queries/workouts';
 import { getExerciseSetTypeId } from '@/helperFiles/helperFunctions';
 import { Exercise, EXERCISESETTYPE, NewWorkoutExercise, ROUTES } from '@/helperFiles/helperTypes';
@@ -199,21 +199,23 @@ export default function Workout() {
     return { total: total, completed: completed }
   }
 
-  const saveWorkout = async () => {
-    console.log('%%%%%%%%%%%%% saving workout to database')
-    const workoutId = await insertWorkout(state.routineId, state.datetime, latestDurationRef.current, state.notes)
-    console.log("inserted new routine into database with workoutId")
-    console.log(workoutId[0].insertedId)
-    if (workoutId[0].insertedId) {
-      try {
-        await insertWorkoutExercises(workoutId[0].insertedId, state.workoutExercises)
-        dispatch({ type: 'RESET_NEWWORKOUT' })
-        isDiscardingWorkoutRef.current = true
-        router.replace(ROUTES.HOME)
-      } catch (error) {
-        console.warn('failled to save new routine', error)
-      }
+  const saveWorkout = () => {
+    try {
+      saveWorkoutToDb({
+        routineId: state.routineId,
+        datetime: state.datetime,
+        duration: latestDurationRef.current,
+        notes: state.notes
+      }, state.workoutExercises)
+    } catch (error) {
+      console.warn('Failed to save workout', error)
+      Alert.alert('Something went wrong', 'Your workout could not be saved. Please try again.')
+      return
     }
+
+    dispatch({ type: 'RESET_NEWWORKOUT' })
+    isDiscardingWorkoutRef.current = true
+    router.replace(ROUTES.HOME)
   }
 
   const removeExercise = (exerciseIndex: number, exerciseName: string) => {

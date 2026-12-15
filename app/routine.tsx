@@ -1,6 +1,6 @@
 import OptionsHeader from '@/components/OptionsHeader';
 import RoutineExercise from '@/components/Routines/RoutineExercise';
-import { dbInsertRoutine, dbInsertRoutineExercises, dbUpdateRoutine, dbUpdateRoutineExercises } from '@/db/inserts';
+import { DuplicateRoutineNameError, RoutineNotFoundError, saveRoutineToDb, updateRoutineInDb } from '@/db/inserts';
 import { getExerciseSetTypeId } from '@/helperFiles/helperFunctions';
 import { Exercise, EXERCISESETTYPE, NewRoutineExercise, ROUTES } from '@/helperFiles/helperTypes';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -72,35 +72,31 @@ export default function Routine() {
     dispatch({ type: 'UPDATE_ROUTINENAME', payload: title })
   }
 
-  const saveRoutine = async () => {
+  const saveRoutine = () => {
     if (state.routineName !== '' && state.routineExercises.length > 0) {
-      if (state.routineId > 0) {
-        const isvalidRoutine = await dbUpdateRoutine(state.routineId, title)
-
-        if (isvalidRoutine) {
-          await dbUpdateRoutineExercises(state.routineId, state.routineExercises)
-          dispatch({ type: 'RESET_NEWROUTINE' })
-          router.replace(ROUTES.HOME)
+      try {
+        if (state.routineId > 0) {
+          updateRoutineInDb(state.routineId, title, state.routineExercises)
         }
         else {
+          saveRoutineToDb(state.routineName, state.routineExercises)
+        }
+      } catch (error) {
+        if (error instanceof DuplicateRoutineNameError) {
+          Alert.alert('Whoopsie doodle', 'A routine with that name already exists')
+        }
+        else if (error instanceof RoutineNotFoundError) {
           Alert.alert('Something went wrong', 'Could not find existing routine to update')
         }
-      }
-      else {
-        console.log("$$$$$$$$$ saving new routine to database")
-        const routineId = await dbInsertRoutine(state.routineName)
-        console.log("inserted new routine into database with routineId")
-        console.log(routineId[0].insertedId)
-        if (routineId[0].insertedId) {
-          try {
-            await dbInsertRoutineExercises(routineId[0].insertedId, state.routineExercises)
-            dispatch({ type: 'RESET_NEWROUTINE' })
-            router.replace(ROUTES.HOME)
-          } catch (error) {
-            console.warn('failled to save new routine', error)
-          }
+        else {
+          console.warn('Failed to save routine', error)
+          Alert.alert('Something went wrong', 'Your routine could not be saved. Please try again.')
         }
+        return
       }
+
+      dispatch({ type: 'RESET_NEWROUTINE' })
+      router.replace(ROUTES.HOME)
     }
     else {
       if (state.routineName === '' && state.routineExercises.length < 1) {

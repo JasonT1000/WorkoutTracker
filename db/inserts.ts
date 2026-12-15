@@ -1,260 +1,189 @@
-import * as schema from '@/db/schema';
 import { NewRoutineExercise, NewRoutineExerciseSet, NewWorkoutExercise, NewWorkoutExerciseSet } from '@/helperFiles/helperTypes';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { db } from './dbConnection';
 import { cardioProgram, routine, routineExercise, routineExerciseSet, workout, workoutExercise, workoutExerciseSet } from './schema';
 
+// The expo-sqlite driver is synchronous: db.transaction() runs begin -> callback -> commit without
+// awaiting. Callbacks passed to it MUST be sync and use .run() / .get() / .all(), otherwise the
+// commit happens before the writes and errors are not rolled back.
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export class RoutineNotFoundError extends Error {
+    constructor(routineId: number) {
+        super(`Routine ${routineId} not found`);
+        this.name = 'RoutineNotFoundError';
+    }
+}
+
+export class DuplicateRoutineNameError extends Error {
+    constructor(name: string) {
+        super(`A routine named "${name}" already exists`);
+        this.name = 'DuplicateRoutineNameError';
+    }
+}
+
+// Drizzle wraps driver errors, so check the whole cause chain for SQLite's message.
+const isUniqueConstraintError = (error: unknown): boolean => {
+    let current: unknown = error;
+    while (current instanceof Error) {
+        if (current.message.includes('UNIQUE constraint failed')) return true;
+        current = current.cause;
+    }
+    return false;
+};
+
 // --------------------------- Routines ---------------------------
-export const dbUpdateRoutine = async (routineId: number, routineName: string): Promise<boolean> => {
-    const existingRoutine = await db.select().from(routine).where(eq(routine.id, routineId)).limit(1)
 
-    if (existingRoutine) {
-        if (existingRoutine[0].name !== routineName) {
-            console.log('Existing routine found')
-            console.log(existingRoutine)
-            await db.update(routine).set({ name: routineName }).where(eq(routine.id, routineId))
+const insertRoutineExercisesTx = (tx: Tx, routineId: number, exercises: NewRoutineExercise[]) => {
+    for (const exerciseData of exercises) {
+        const inserted = tx.insert(routineExercise).values({
+            positionIndex: exerciseData.positionIndex,
+            routineId: routineId,
+            exerciseId: exerciseData.exerciseId,
+            restTimer: exerciseData.restTimer,
+            notes: exerciseData.notes !== '' ? exerciseData.notes : null
+        }).returning({ id: routineExercise.id }).get();
+
+        for (const exerciseSet of exerciseData.routineExerciseSets) {
+            if (!routineSetHasSomeValues(exerciseSet)) continue;
+
+            tx.insert(routineExerciseSet).values({
+                routineExerciseId: inserted.id,
+                exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
+                reps: exerciseSet.reps > 0 ? exerciseSet.reps : 1,
+                weight: exerciseSet.weight ? exerciseSet.weight : null,
+                distance: exerciseSet.distance ? exerciseSet.distance : null,
+                time: exerciseSet.time ? exerciseSet.time : null,
+                cardioProgramId: exerciseSet.cardioProgramId ? exerciseSet.cardioProgramId : null
+            }).run();
         }
-
-        return true
     }
+};
 
-    return false
-}
-
-// Checks NewRoutineExercises with database. If there is a difference between them. Delete all records of routine exercises and their sets. Then insert NewRoutineExercises with sets into database.
-// Otherwise check existing sets for changes. If there is differences delete all set data for that exercise and insert sets from NewRoutineExercise.
-export const dbUpdateRoutineExercises = async (routineId: number, data: NewRoutineExercise[]) => {
-    console.log('********************* updating existing routine *********************')
-    await db.run('PRAGMA foreign_keys = ON;');
-
-    // Get the db routine exercises
-    let dbRoutineExercises: schema.RoutineExercise[] = await db.select().from(routineExercise).where(eq(routineExercise.routineId, routineId))
-
-    const changedExercises = dbRoutineExercises.filter(exercise => !data.some((dataExercise) => dataExercise.positionIndex === exercise.positionIndex && dataExercise.exerciseId === exercise.exerciseId))
-
-    if (changedExercises.length > 0 || dbRoutineExercises.length !== data.length) { // Exercises HAVE changed
-        await db.delete(routineExercise).where(eq(routineExercise.id, routineId))
-
-        dbInsertRoutineExercises(routineId, data)
+/**
+ * Saves a new routine with its exercises and sets in one transaction.
+ * @throws DuplicateRoutineNameError if the name is taken.
+ */
+export const saveRoutineToDb = (name: string, exercises: NewRoutineExercise[]): number => {
+    try {
+        return db.transaction(tx => {
+            const inserted = tx.insert(routine).values({ name }).returning({ id: routine.id }).get();
+            insertRoutineExercisesTx(tx, inserted.id, exercises);
+            return inserted.id;
+        });
+    } catch (error) {
+        if (isUniqueConstraintError(error)) throw new DuplicateRoutineNameError(name);
+        throw error;
     }
-    else if (dbRoutineExercises.length === data.length) { // Exercises HAVE NOT changed
-        // Get their exercise sets
-        let dbRoutineExercisesWithSets = []
+};
 
-        dbRoutineExercisesWithSets = await Promise.all(
-            dbRoutineExercises.map(async exercise => {
-                return {
-                    routineExerciseId: exercise.id,
-                    exerciseId: exercise.exerciseId,
-                    positionIndex: exercise.positionIndex,
-                    exerciseSets: await db.select().from(routineExerciseSet).where(eq(routineExerciseSet.routineExerciseId, exercise.id))
-                }
-            })
-        )
+/**
+ * Renames a routine and replaces all of its exercises and sets in one transaction.
+ * @throws RoutineNotFoundError if the routine does not exist.
+ * @throws DuplicateRoutineNameError if the new name is taken by another routine.
+ */
+export const updateRoutineInDb = (routineId: number, name: string, exercises: NewRoutineExercise[]): void => {
+    try {
+        db.transaction(tx => {
+            const existing = tx.select().from(routine).where(eq(routine.id, routineId)).get();
+            if (!existing) throw new RoutineNotFoundError(routineId);
 
-        // store position indexes of exercises where sets have changed
-        const exercisesToChange = dbRoutineExercisesWithSets.filter(dbExercise => {
-            const exerciseData = data.find(dataExercise => dataExercise.positionIndex === dbExercise.positionIndex)
-            if (exerciseData) { // data has an exercise matching the database
-                if (doExerciseSetArraysDiffer(dbExercise.exerciseSets, exerciseData.routineExerciseSets)) {
-                    return dbExercise
-                }
+            if (existing.name !== name) {
+                tx.update(routine).set({ name }).where(eq(routine.id, routineId)).run();
             }
-            else { // data has no exercise so it must have changed
-                return dbExercise
+
+            // Delete sets explicitly instead of relying on ON DELETE CASCADE.
+            const oldExerciseIds = tx.select({ id: routineExercise.id })
+                .from(routineExercise)
+                .where(eq(routineExercise.routineId, routineId))
+                .all()
+                .map(row => row.id);
+
+            if (oldExerciseIds.length > 0) {
+                tx.delete(routineExerciseSet).where(inArray(routineExerciseSet.routineExerciseId, oldExerciseIds)).run();
             }
-        })
+            tx.delete(routineExercise).where(eq(routineExercise.routineId, routineId)).run();
 
-        // delete all dbExerciseSets if different from data
-        await Promise.all(
-            exercisesToChange.map(async exercise => {
-                await db.delete(routineExerciseSet).where(eq(routineExerciseSet.routineExerciseId, exercise.routineExerciseId))
-            })
-        )
-
-        // add dataSets to dbExercise
-        // routine exercises in from 'data' doesnt have the id property. So add sets to corresponding exercise from db
-        const dataWithREId = exercisesToChange.map(routineExercise => {
-            const dataExercise = data.find(exercise => exercise.positionIndex === routineExercise.positionIndex)
-
-            if (dataExercise) {
-                return { ...routineExercise, exerciseSets: dataExercise.routineExerciseSets }
-            }
-        })
-
-        // add sets from data to corresponding routine exercises in db
-        await Promise.all(
-            dataWithREId.map(async exercise => {
-                exercise?.exerciseSets.forEach(async exerciseSet => {
-                    try {
-                        if (routineSetHasSomeValues(exerciseSet)) {
-                            await db.insert(routineExerciseSet).values({
-                                routineExerciseId: exercise.routineExerciseId,
-                                exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
-                                reps: exerciseSet.reps > 0 ? exerciseSet.reps : 1,
-                                weight: exerciseSet.weight ? exerciseSet.weight : null,
-                                distance: exerciseSet.distance ? exerciseSet.distance : null,
-                                time: exerciseSet.time ? exerciseSet.time : null,
-                                cardioProgramId: exerciseSet.cardioProgramId ? exerciseSet.cardioProgramId : null
-                            })
-                        }
-                    } catch (error) {
-                        console.warn('Insert failed for', exerciseSet, error)
-                    }
-                });
-            })
-        )
+            insertRoutineExercisesTx(tx, routineId, exercises);
+        });
+    } catch (error) {
+        if (isUniqueConstraintError(error)) throw new DuplicateRoutineNameError(name);
+        throw error;
     }
-
-    console.log('********************* updating existing routine *********************')
-}
+};
 
 export const dbInsertCardioProgram = async (cProgramName: string) => {
     return await db.insert(cardioProgram).values({ name: cProgramName }).returning({ cProgramId: cardioProgram.id })
 }
 
-export const dbInsertRoutine = async (data: string) => {
-    return await db.insert(routine).values({ name: data }).returning({ insertedId: routine.id })
-}
-
-export const dbInsertRoutineExercises = async (routineId: number, data: NewRoutineExercise[]) => {
-    data.forEach(async newRoutineExercise => {
-        try {
-            const exerciseId = await db.insert(routineExercise).values({
-                positionIndex: newRoutineExercise.positionIndex,
-                routineId: routineId,
-                exerciseId: newRoutineExercise.exerciseId,
-                restTimer: newRoutineExercise.restTimer,
-                notes: newRoutineExercise.notes
-            }).returning({ insertedId: routineExercise.id })
-
-            console.log("inserted new routineExercise into database with routineId")
-            console.log(exerciseId[0].insertedId)
-            if (exerciseId[0].insertedId) {
-                newRoutineExercise.routineExerciseSets.forEach(async exerciseSet => {
-                    try {
-                        await db.insert(routineExerciseSet).values({
-                            routineExerciseId: exerciseId[0].insertedId,
-                            exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
-                            reps: exerciseSet.reps,
-                            weight: exerciseSet.weight,
-                            distance: exerciseSet.distance,
-                            time: exerciseSet.time
-
-                        })
-                    } catch (error) {
-                        console.warn('Insert failed for', exerciseSet, error)
-                    }
-                });
-            }
-        } catch (error) {
-            console.warn('Insert routineExercise failed for', newRoutineExercise, error)
-        }
-    });
-
-    return
-}
-
 // --------------------------- Workouts ---------------------------
-export const insertWorkout = async (routineId: number, datetime: string, duration: number, notes: string) => {
-    return await db.insert(workout).values({
-        routineId: routineId >= 0 ? routineId : null,
-        datetime: datetime,
-        duration: duration,
-        notes: notes !== '' ? notes : null
-    }).returning({ insertedId: workout.id })
+
+export type WorkoutToSave = {
+    routineId: number
+    datetime: string
+    duration: number
+    notes: string
 }
 
-export const insertWorkoutExercises = async (workoutId: number, data: NewWorkoutExercise[]) => {
-    data.forEach(async newWorkoutExercise => {
-        try {
-            const exerciseId = await db.insert(workoutExercise).values({
-                positionIndex: newWorkoutExercise.positionIndex,
-                workoutId: workoutId,
-                exerciseId: newWorkoutExercise.exerciseId,
-                restTimer: newWorkoutExercise.restTimer,
-                notes: newWorkoutExercise.notes !== '' ? newWorkoutExercise.notes : null
-            }).returning({ insertedId: workoutExercise.id })
+/**
+ * Saves a workout with its exercises and completed sets in one transaction.
+ * Returns the new workout id.
+ */
+export const saveWorkoutToDb = (workoutData: WorkoutToSave, exercises: NewWorkoutExercise[]): number => {
+    return db.transaction(tx => {
+        const insertedWorkout = tx.insert(workout).values({
+            routineId: workoutData.routineId >= 0 ? workoutData.routineId : null,
+            datetime: workoutData.datetime,
+            duration: workoutData.duration,
+            notes: workoutData.notes !== '' ? workoutData.notes : null
+        }).returning({ id: workout.id }).get();
 
-            console.log("inserted new workoutExercise into database with exerciseId")
-            console.log(exerciseId[0].insertedId)
-            if (exerciseId[0].insertedId) {
-                newWorkoutExercise.workoutExerciseSets.forEach(async exerciseSet => {
-                    try {
-                        if (setHasSomeValues(exerciseSet)) {
-                            await db.insert(workoutExerciseSet).values({
-                                workoutExerciseId: exerciseId[0].insertedId,
-                                exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
-                                reps: exerciseSet.reps > 0 ? exerciseSet.reps : 1,
-                                weight: exerciseSet.weight ? exerciseSet.weight : null,
-                                distance: exerciseSet.distance ? exerciseSet.distance : null,
-                                time: exerciseSet.time ? exerciseSet.time : null,
-                                averageHeartRate: exerciseSet.averageHeartRate ? exerciseSet.averageHeartRate : null,
-                                maxHeartRate: exerciseSet.maxHeartRate ? exerciseSet.maxHeartRate : null,
-                                cardioProgramId: exerciseSet.cardioProgramId ? exerciseSet.cardioProgramId : null
-                            })
-                        }
-                    } catch (error) {
-                        console.warn('Insert failed for', exerciseSet, error)
-                    }
-                });
+        for (const exerciseData of exercises) {
+            const insertedExercise = tx.insert(workoutExercise).values({
+                positionIndex: exerciseData.positionIndex,
+                workoutId: insertedWorkout.id,
+                exerciseId: exerciseData.exerciseId,
+                restTimer: exerciseData.restTimer,
+                notes: exerciseData.notes !== '' ? exerciseData.notes : null
+            }).returning({ id: workoutExercise.id }).get();
+
+            for (const exerciseSet of exerciseData.workoutExerciseSets) {
+                if (!setHasSomeValues(exerciseSet)) continue;
+
+                tx.insert(workoutExerciseSet).values({
+                    workoutExerciseId: insertedExercise.id,
+                    exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
+                    reps: exerciseSet.reps > 0 ? exerciseSet.reps : 1,
+                    weight: exerciseSet.weight ? exerciseSet.weight : null,
+                    distance: exerciseSet.distance ? exerciseSet.distance : null,
+                    time: exerciseSet.time ? exerciseSet.time : null,
+                    averageHeartRate: exerciseSet.averageHeartRate ? exerciseSet.averageHeartRate : null,
+                    maxHeartRate: exerciseSet.maxHeartRate ? exerciseSet.maxHeartRate : null,
+                    cardioProgramId: exerciseSet.cardioProgramId ? exerciseSet.cardioProgramId : null
+                }).run();
             }
-        } catch (error) {
-            console.warn('Insert workoutExercise failed for', newWorkoutExercise, error)
         }
+
+        return insertedWorkout.id;
     });
+};
 
-    return
-}
-
-// const exerciseHasSomeValues = (NewWorkoutExercise: NewWorkoutExercise): boolean => {
-//     return NewWorkoutExercise.workoutExerciseSets.some(exerciseSet => setHasSomeValues(exerciseSet))
-// }
+// --------------------------- Set filters ---------------------------
 
 const routineSetHasSomeValues = (exerciseSet: NewRoutineExerciseSet): boolean => {
-    if (
+    return !!(
         exerciseSet.reps > 0
         || exerciseSet.weight && exerciseSet.weight > 0
         || exerciseSet.distance && exerciseSet.distance > 0
         || exerciseSet.time && exerciseSet.time > 0
-    ) {
-        return true
-    }
-
-    return false
+    );
 }
 
 const setHasSomeValues = (exerciseSet: NewWorkoutExerciseSet): boolean => {
-    if (exerciseSet.isCompleted && (
+    return exerciseSet.isCompleted && !!(
         exerciseSet.reps > 0
         || exerciseSet.weight && exerciseSet.weight > 0
         || exerciseSet.distance && exerciseSet.distance > 0
         || exerciseSet.time && exerciseSet.time > 0
-    )) {
-        return true
-    }
-
-    return false
-}
-
-const doExerciseSetArraysDiffer = (existing: schema.RoutineExerciseSet[], incoming: NewRoutineExerciseSet[]): boolean => {
-
-    for (let i = 0; i < existing.length; i++) {
-        if (doesExerciseSetDiffer(existing[i], incoming[i])) {
-            return true
-        }
-    }
-
-    return existing.length !== incoming.length
-}
-
-const doesExerciseSetDiffer = (existing: schema.RoutineExerciseSet, incoming: NewRoutineExerciseSet): boolean => {
-    return (
-        existing.exerciseSetTypeId !== incoming.exerciseSetTypeId ||
-        existing.reps !== incoming.reps ||
-        (existing.weight ?? null) !== (incoming.weight ?? null) ||
-        (existing.distance ?? null) !== (incoming.distance ?? null) ||
-        (existing.time ?? null) !== (incoming.time ?? null) ||
-        (existing.cardioProgramId ?? null) !== (incoming.cardioProgramId ?? null)
     );
 }

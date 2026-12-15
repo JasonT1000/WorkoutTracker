@@ -13,11 +13,16 @@ import { DATABASE_NAME } from "@/helperFiles/constants";
 import { convertNZDateTimetoUTC } from "@/helperFiles/helperFunctions";
 import { WorkoutExerciseProvider } from "@/state/workout/workoutExerciseContext";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import { SQLiteProvider } from "expo-sqlite";
+import { SQLiteDatabase, SQLiteProvider } from "expo-sqlite";
 import { Suspense, useEffect } from "react";
 import { RoutineExerciseProvider } from "../state/routine/routineExerciseContext";
 
 // export const DATABASE_NAME = 'db';
+
+// Must be a stable reference: SQLiteProvider closes and reopens the database whenever onInit changes.
+const enableForeignKeys = async (sqliteDb: SQLiteDatabase) => {
+  await sqliteDb.execAsync("PRAGMA foreign_keys = ON;");
+};
 
 export default function RootLayout() {
   // const expoDb = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
@@ -54,7 +59,10 @@ export default function RootLayout() {
 
   return (
     <Suspense fallback={<ActivityIndicator size="large" />}>
-      <SQLiteProvider databaseName={DATABASE_NAME}>
+      <SQLiteProvider
+        databaseName={DATABASE_NAME}
+        onInit={enableForeignKeys}
+      >
         <ThemeProvider
           value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
         >

@@ -11,8 +11,6 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
 
     console.log('Populating database with workouts')
 
-    await db.run('PRAGMA foreign_keys = ON;');
-
     await db.insert(exerciseType).values([
         { type: 'bodyweight' },
         { type: 'weight' },
