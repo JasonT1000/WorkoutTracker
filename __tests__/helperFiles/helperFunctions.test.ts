@@ -1,4 +1,4 @@
-import { formatTime } from "@/helperFiles/helperFunctions";
+import { formatTime, formatWorkoutSaveErrors, matchesSearch, getElapsedSeconds, getWorkoutSaveErrors, MIN_WORKOUT_SECONDS } from "@/helperFiles/helperFunctions";
 
 describe("helperFunctions", () => {
   describe.each([
@@ -110,5 +110,65 @@ describe("statistics day pills", () => {
   it("keys a UTC datetime by its local date", () => {
     const localEvening = new Date(2026, 11, 7, 21, 0);
     expect(toLocalDateKey(new Date(localEvening.toISOString()))).toBe("2026-12-07");
+  });
+});
+
+describe("getElapsedSeconds", () => {
+  const start = 1_700_000_000_000;
+
+  it.each([
+    [0, 0],
+    [999, 0],
+    [1000, 1],
+    [59_999, 59],
+    [60_000, 60], // the old `% 60000` version returned 0 here
+    [10 * 60_000 + 5_000, 605],
+    [2 * 3_600_000, 7200],
+  ])("%i ms elapsed is %i s", (elapsedMs, expected) => {
+    expect(getElapsedSeconds(start, start + elapsedMs)).toBe(expected);
+  });
+
+  it("never returns a negative value", () => {
+    expect(getElapsedSeconds(start, start - 5_000)).toBe(0);
+  });
+});
+
+describe("getWorkoutSaveErrors", () => {
+  it("allows saving at exactly the minimum duration", () => {
+    expect(getWorkoutSaveErrors(MIN_WORKOUT_SECONDS, 1, 1)).toEqual([]);
+  });
+
+  it("rejects a workout shorter than the minimum duration", () => {
+    expect(getWorkoutSaveErrors(MIN_WORKOUT_SECONDS - 1, 1, 1)).toEqual([
+      "minimum workout time is 5 seconds",
+    ]);
+  });
+
+  it("rejects a workout with exercises but no completed sets", () => {
+    expect(getWorkoutSaveErrors(60, 2, 0)).toEqual(["you have no completed sets"]);
+  });
+
+  it("lists every problem at once", () => {
+    expect(getWorkoutSaveErrors(0, 0, 0)).toHaveLength(3);
+  });
+});
+
+describe("formatWorkoutSaveErrors", () => {
+  it("capitalises and joins the errors", () => {
+    expect(formatWorkoutSaveErrors(["your workout needs some exercises", "you have no completed sets"]))
+      .toBe("Your workout needs some exercises and you have no completed sets");
+  });
+});
+
+describe("matchesSearch", () => {
+  it.each([
+    ["Grand stationary bike 1", "grand", true],
+    ["Grand stationary bike 1", "GRAND", true],
+    ["Grand stationary bike 1", "  bike ", true],
+    ["Pull ups", "pull", true],
+    ["Pull ups", "", true],
+    ["Pull ups", "dips", false],
+  ])("%s matches %j: %s", (name, term, expected) => {
+    expect(matchesSearch(name, term)).toBe(expected);
   });
 });

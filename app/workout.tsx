@@ -3,7 +3,7 @@ import OptionsHeader from '@/components/OptionsHeader';
 import WorkoutExercise from '@/components/Workouts/WorkoutExercise';
 import { saveWorkoutToDb } from '@/db/inserts';
 import { getPreviousWorkoutSets } from '@/db/queries/workouts';
-import { getExerciseSetTypeId } from '@/helperFiles/helperFunctions';
+import { formatWorkoutSaveErrors, getExerciseSetTypeId, getWorkoutSaveErrors } from '@/helperFiles/helperFunctions';
 import { Exercise, EXERCISESETTYPE, NewWorkoutExercise, ROUTES } from '@/helperFiles/helperTypes';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -156,12 +156,15 @@ export default function Workout() {
     console.log(state.workoutExercises)
     console.log("the timer value is currently =" + latestDurationRef.current)
     const { total, completed } = getSetsCompleted()
-    let aErrorStrings = []
+    const errors = getWorkoutSaveErrors(latestDurationRef.current, state.workoutExercises.length, completed)
 
-    if (latestDurationRef.current > 5 && state.workoutExercises.length > 0 && total === completed) {
+    if (errors.length > 0) {
+      Alert.alert('Whoopsie doodle', formatWorkoutSaveErrors(errors))
+    }
+    else if (total === completed) {
       saveWorkout()
     }
-    else if (latestDurationRef.current > 5 && state.workoutExercises.length > 0 && completed > 0 && total !== completed) {
+    else {
       Alert.alert('Save Workout', 'Are you sure you want to save this workout?, there are some sets that are not completed yet. Incomplete sets will not be saved', [
         {
           text: 'Save Workout', style: 'default', onPress: () => {
@@ -170,20 +173,6 @@ export default function Workout() {
         },
         { text: 'Cancel', style: 'default' }
       ])
-    }
-    else {
-      if (latestDurationRef.current < 5) {
-        aErrorStrings.push('minimum workout time is 5 seconds')
-      }
-      if (state.workoutExercises.length < 1) {
-        aErrorStrings.push('your workout needs some exercises')
-      }
-      if (completed === 0) {
-        aErrorStrings.push('you have no completed sets')
-      }
-
-      aErrorStrings[0] = aErrorStrings[0].charAt(0).toUpperCase() + aErrorStrings[0].slice(1);
-      Alert.alert('Whoopsie doodle', aErrorStrings.join(' and '))
     }
   }
 

@@ -53,10 +53,11 @@ export const reducer = (state: State, action: Action): State => {
 }
 
 const deleteExercise = (state: State, routineExerciseIndex: number, routineExerciseId: number) => {
-    const routineExercises = [...state.routineExercises]
-    const newRoutineExercises = routineExercises.filter(exercise => exercise.positionIndex !== routineExerciseIndex)
+    const newRoutineExercises = state.routineExercises.filter(exercise => exercise.positionIndex !== routineExerciseIndex)
 
-    return newRoutineExercises
+    // Renumber so positionIndex stays 0..n-1. New exercises are added at index `length`, and set
+    // edits / FlatList keys look exercises up by positionIndex, so gaps cause collisions.
+    return newRoutineExercises.map((routineExercise, index) => ({ ...routineExercise, positionIndex: index }))
 }
 
 const addExerciseSet = (state: State, newRoutineExerciseIndex: number, newExerciseSet: NewRoutineExerciseSet): NewRoutineExercise[] => {

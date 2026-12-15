@@ -172,6 +172,54 @@ export const formatTimerTime = (seconds: number): string => {
 };
 
 /**
+ * Whole seconds between two millisecond timestamps. Never negative, so a clock that moved
+ * backwards does not reduce the workout duration.
+ * @param startMs earlier timestamp in ms (e.g. Date.now() when the app went to the background)
+ * @param nowMs later timestamp in ms
+ */
+export const getElapsedSeconds = (startMs: number, nowMs: number): number => {
+  return Math.max(0, Math.floor((nowMs - startMs) / 1000));
+};
+
+/**
+ * Case-insensitive "name contains search term". Leading/trailing spaces in the term are ignored,
+ * and an empty term matches everything.
+ */
+export const matchesSearch = (name: string, searchTerm: string): boolean => {
+  return name.toLowerCase().includes(searchTerm.trim().toLowerCase());
+};
+
+export const MIN_WORKOUT_SECONDS = 5;
+
+/**
+ * Reasons a workout cannot be saved yet. An empty array means it can be saved.
+ * @param durationSeconds current workout duration
+ * @param exerciseCount number of exercises in the workout
+ * @param completedSets number of sets marked completed
+ */
+export const getWorkoutSaveErrors = (durationSeconds: number, exerciseCount: number, completedSets: number): string[] => {
+  const errors: string[] = [];
+
+  if (durationSeconds < MIN_WORKOUT_SECONDS) {
+    errors.push(`minimum workout time is ${MIN_WORKOUT_SECONDS} seconds`);
+  }
+  if (exerciseCount < 1) {
+    errors.push('your workout needs some exercises');
+  }
+  if (completedSets < 1) {
+    errors.push('you have no completed sets');
+  }
+
+  return errors;
+};
+
+/** Joins save errors into one sentence, e.g. "Minimum workout time is 5 seconds and you have no completed sets". */
+export const formatWorkoutSaveErrors = (errors: string[]): string => {
+  const sentence = errors.join(' and ');
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+};
+
+/**
  * Scales muscle intensities to 0–1 against a fixed reference, so the heatmap fades as training gets older
  * instead of always showing the most worked muscle at full intensity. Values above the reference are capped at 1.
  *

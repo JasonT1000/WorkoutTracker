@@ -1,4 +1,5 @@
 import * as schema from '@/db/schema';
+import { matchesSearch } from '@/helperFiles/helperFunctions';
 import { ExerciseWithBodyAreas } from '@/helperFiles/helperTypes';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from "drizzle-orm/expo-sqlite";
@@ -54,7 +55,7 @@ export default function ExerciseList({ addExercise, removeExercise, searchTerm }
     }, []);
 
     const getFilteredExercises = () => {
-        return exercisesWithBodyAreas.filter(exercise => exercise.name.includes(searchTerm.toLowerCase()))
+        return exercisesWithBodyAreas.filter(exercise => matchesSearch(exercise.name, searchTerm))
         // add ability to search by exercise name and exercise bodyArea
     }
 

@@ -1,4 +1,4 @@
-import { formatTimerTime } from '@/helperFiles/helperFunctions';
+import { formatTimerTime, getElapsedSeconds } from '@/helperFiles/helperFunctions';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from 'expo-sqlite/kv-store';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -92,12 +92,7 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
 
     // Find elapsed time from when navigated away from workout page to when it was opened again
   const getElapsed = () => {
-    const now = Date.now();
-    const startTime = state.startDatetime;
-    const elapsedMs = now - startTime;
-    const seconds = Math.floor((elapsedMs % 60000) / 1000);
-
-    return seconds
+    return getElapsedSeconds(state.startDatetime, Date.now())
   };
 
   // Read datetime stored in async storage and calculate the elapsed time and add it to the current duration
@@ -106,9 +101,7 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
       const startTime = await AsyncStorage.getItem("@start_time");
       if (startTime) {
 
-        const now = Date.now();
-        const elapsedMs = now - parseInt(startTime);
-        const seconds = Math.floor((elapsedMs % 60000) / 1000);
+        const seconds = getElapsedSeconds(parseInt(startTime), Date.now())
 
         setDuration(latestDurationRef.current + seconds)
       }

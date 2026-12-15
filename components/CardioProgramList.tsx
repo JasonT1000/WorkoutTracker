@@ -1,4 +1,5 @@
 import * as schema from '@/db/schema';
+import { matchesSearch } from '@/helperFiles/helperFunctions';
 import { CardioProgram, ROUTES } from '@/helperFiles/helperTypes';
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { drizzle } from "drizzle-orm/expo-sqlite";
@@ -42,7 +43,7 @@ export default function CardioProgramList({ searchTerm, selectedCardioProgramId,
     }
 
     const getFilteredExercises = () => {
-        return cardioPrograms.filter(cProgram => cProgram.name.includes(searchTerm.toLowerCase()))
+        return cardioPrograms.filter(cProgram => matchesSearch(cProgram.name, searchTerm))
         // add ability to search by exercise name and exercise bodyArea
     }
 

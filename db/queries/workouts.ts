@@ -137,7 +137,10 @@ const countedProgressSet = notInArray(
   EXCLUDED_PROGRESS_SET_TYPE_IDS,
 );
 
-const workoutDate = sql<string>`date(${workout.datetime})`;
+// Datetimes are stored in UTC. Group by the device's local calendar day (the same day the user saw
+// when they trained, matching toLocalDateKey), not the UTC day, which is a day behind in the morning
+// in NZ. 'localtime' applies the offset (including daylight saving) in effect on each row's date.
+const workoutDate = sql<string>`date(${workout.datetime}, 'localtime')`;
 
 /**
  * Gets the exercises that have at least one counted set logged.
