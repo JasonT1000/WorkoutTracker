@@ -11,7 +11,7 @@ interface SVGRProps {
 }
 
 function getFillColor(heatmap: { bodyArea: string, intensity: number, color: string}[] | [], pathId: string):string {
-    // Several body areas can share a path (e.g. triceps and brachialis), so use the most intense one
+    // No two body areas should share a path (see muscleMap.test.ts). If any ever do, use the most intense one
     const matches = heatmap.filter(area =>
         getMappedValues(area.bodyArea).includes(pathId)
     );
@@ -47,6 +47,7 @@ const SvgComponent = (props: SVGRProps) => (
                                 key={path.id}
                                 id={path.id}
                                 d={path.d}
+                                transform={path.transform}
                                 strokeWidth="0.264583"
                                 fill={getFillColor(props.heatmap, path.id)} 
                             />
@@ -66,6 +67,7 @@ const SvgComponent = (props: SVGRProps) => (
                                 key={path.id}
                                 id={path.id}
                                 d={path.d}
+                                transform={path.transform}
                                 strokeWidth="0.264583"
                                 fill={getFillColor(props.heatmap, path.id)} 
                             />

@@ -1,4 +1,5 @@
 import { bodyArea, cardioProgram, exercise, exerciseBodyArea, exerciseSetType, exerciseType, routine, routineExercise, routineExerciseSet, workout, workoutExercise, workoutExerciseSet } from "@/db/schema"
+import { BODY_AREAS } from "@/helperFiles/maps"
 import { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite"
 import AsyncStorage from 'expo-sqlite/kv-store'
 
@@ -176,30 +177,7 @@ export const addData = async (db: ExpoSQLiteDatabase) => {
         { name: 'yoga', imageUrl: null, exerciseTypeId: 4 },
     ])
 
-    await db.insert(bodyArea).values([
-        { name: 'traps' },
-        { name: 'chestTop' },
-        { name: 'chestMain' },
-        { name: 'deltoidFront' },
-        { name: 'deltoidSide' },
-        { name: 'deltoidBack' },
-        { name: 'teresmajor' },
-        { name: 'teresminor' },
-        { name: 'infraspinatus' },
-        { name: 'biceps' },
-        { name: 'brachialis' },
-        { name: 'triceps' },
-        { name: 'forearms' },
-        { name: 'abs' },
-        { name: 'absObliques' },
-        { name: 'lats' },
-        { name: 'lowerback' },
-        { name: 'hamstrings' },
-        { name: 'glutes' },
-        { name: 'adductor' },
-        { name: 'quads' },
-        { name: 'calves' },
-    ])
+    await db.insert(bodyArea).values(BODY_AREAS.map((name) => ({ name })))
 
     await db.insert(exerciseBodyArea).values([
         // pullups (bar)

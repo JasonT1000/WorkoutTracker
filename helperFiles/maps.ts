@@ -1,25 +1,49 @@
 /**
+ * Every body area in the database, in seed order. The position + 1 is the body area's id, which the
+ * exercise seed data in db/addData.ts refers to by number, so only ever add new areas to the end.
+ */
+export const BODY_AREAS = [
+  "traps",
+  "chestTop",
+  "chestMain",
+  "deltoidFront",
+  "deltoidSide",
+  "deltoidBack",
+  "teresmajor",
+  "teresminor",
+  "infraspinatus",
+  "biceps",
+  "brachialis",
+  "triceps",
+  "forearms",
+  "abs",
+  "absObliques",
+  "lats",
+  "lowerback",
+  "hamstrings",
+  "glutes",
+  "adductor",
+  "quads",
+  "calves",
+] as const;
+
+/**
  * A mapping of muscle group keys to their corresponding string identifiers.
  * Each key represents a muscle group, and the value is an array of string IDs
  * associated with that group for use in muscle visualization or selection.
  */
-const muscleMap: Record<string, string[]> = {
-  traps: ["traps_f_left", "traps_f_right", "trap_b_left", "trap_b_right"],
-  chestTop: ["chest_f_top_left", "chest_f_top_right"],
-  chestMain: ["chest_f_main_left", "chest_f_main_right"],
-  deltoidFront: ["deltoid_f_front_left", "deltoid_f_front_right"],
-  deltoidSide: ["deltoid_f_side_left", "deltoid_f_side_right"],
-  deltoidBack: ["deltoid_b_left", "deltoid_b_right"],
+export const muscleMap: Record<string, string[]> = {
+  traps: ["traps_f_left", "traps_f_right", "traps_b_left", "traps_b_right"],
+  chestTop: ["chest_top_f_left", "chest_top_f_right"],
+  chestMain: ["chest_main_f_left", "chest_main_f_right"],
+  deltoidFront: ["deltoid_front_f_left", "deltoid_front_f_right"],
+  deltoidSide: ["deltoid_side_f_left", "deltoid_side_f_right"],
+  deltoidBack: ["deltoid_back_b_left", "deltoid_back_b_right"],
   teresmajor: ["teresmajor_b_left", "teresmajor_b_right"],
   teresminor: ["teresminor_b_left", "teresminor_b_right"],
   infraspinatus: ["infraspinatus_b_left", "infraspinatus_b_right"],
   biceps: ["bicep_f_left", "bicep_f_right", "bicep_b_left", "bicep_b_right"],
-  brachialis: [
-    "tricep_f_left",
-    "tricep_f_right",
-    "tricep_b_left",
-    "tricep_b_right",
-  ],
+  brachialis: ["brachialis_f_left", "brachialis_f_right"],
   triceps: [
     "tricep_f_left",
     "tricep_f_right",
@@ -43,18 +67,18 @@ const muscleMap: Record<string, string[]> = {
     "abs_f_h",
   ],
   absObliques: [
-    "abs_f_oblique_left",
-    "abs_f_oblique_right",
-    "abs_b_oblique_left",
-    "abs_b_oblique_right",
+    "abs_oblique_f_left",
+    "abs_oblique_f_right",
+    "abs_oblique_b_left",
+    "abs_oblique_b_right",
   ],
   lats: [
-    "latimus_f_left",
-    "latimus_f_right",
-    "latimus_b_left",
-    "latimus_b_right",
+    "lats_f_left",
+    "lats_f_right",
+    "lats_b_left",
+    "lats_b_right",
   ],
-  lowerback: ["lowerback_b_"],
+  lowerback: ["lower_back_b"],
   hamstrings: ["hamstrings_b_left", "hamstrings_b_right"],
   glutes: ["glutes_b"],
   adductor: [
