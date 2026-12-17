@@ -1,7 +1,7 @@
 import { db } from '@/db/dbConnection';
 import * as schema from '@/db/schema';
 import { routine, routineExerciseSet, workoutExercise, workoutExerciseSet } from '@/db/schema';
-import { NewWorkoutExerciseSet } from '@/helperFiles/helperTypes';
+import { PreviousExerciseSet } from '@/helperFiles/helperTypes';
 import { desc, eq, sql } from 'drizzle-orm';
 
 export const dbDeleteRoutine = async (routineId: number) => {
@@ -29,7 +29,7 @@ const getRoutineExerciseSets = async (routineExerciseId: number): Promise<schema
  * @param exerciseIdCount to find which exercise we want to get sets from when we have same exercise used multiple times in a single workout
  * @returns 
  */
-const getPreviousWorkoutSets = async (exerciseId: number, exerciseIdCount: number): Promise<NewWorkoutExerciseSet[]> => {
+const getPreviousWorkoutSets = async (exerciseId: number, exerciseIdCount: number): Promise<PreviousExerciseSet[]> => {
     console.log('exerciseId')
     console.log(exerciseId)
     console.log('exerciseIdCount')
@@ -56,7 +56,7 @@ const getPreviousWorkoutSets = async (exerciseId: number, exerciseIdCount: numbe
     return []
 }
 
-const formatExerciseSetData = (setData: schema.WorkoutExerciseSet[]): NewWorkoutExerciseSet[] => {
+const formatExerciseSetData = (setData: schema.WorkoutExerciseSet[]): PreviousExerciseSet[] => {
     return setData.map((exerciseSet, index) => {
         const newExerciseSet = {
             workoutExerciseId: exerciseSet.id,

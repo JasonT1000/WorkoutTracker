@@ -3,7 +3,7 @@ import OptionsHeader from '@/components/OptionsHeader';
 import WorkoutExercise from '@/components/Workouts/WorkoutExercise';
 import { saveWorkoutToDb } from '@/db/inserts';
 import { getPreviousWorkoutSets } from '@/db/queries/workouts';
-import { formatWorkoutSaveErrors, getExerciseSetTypeId, getWorkoutSaveErrors } from '@/helperFiles/helperFunctions';
+import { createClientKey, formatWorkoutSaveErrors, getExerciseSetTypeId, getWorkoutSaveErrors, getWorkoutSaveWarnings, isSetSaveable } from '@/helperFiles/helperFunctions';
 import { Exercise, EXERCISESETTYPE, NewWorkoutExercise, ROUTES } from '@/helperFiles/helperTypes';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -14,19 +14,18 @@ import { DispatchContext, StateContext } from '../state/workout/workoutExerciseC
 
 export default function Workout() {
   //search params
-  const { newExercises, isFromRoutine } = useLocalSearchParams()
+  const { newExercises } = useLocalSearchParams()
   //context
   const state = useContext(StateContext)
   const dispatch = useContext(DispatchContext)
   //state
   const [weightVolume, setWeightVolume] = useState<number>(0)
-  const [expandedId, setExpandedId] = useState<number>(-1)
-  const [exerciseIdCount, setExerciseIdCount] = useState<Record<number, number>>({})
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
   //refs
   const flatListRef = useRef<FlatList>(null)
   const latestDurationRef = useRef<number>(0)
   const isDiscardingWorkoutRef = useRef(false)
-  const exerciseIdCountRef = useRef<Record<number, number>>({})
+  const isOpeningPickerRef = useRef(false)
 
 
   // Add newly added exercises to global workout state
@@ -34,30 +33,54 @@ export default function Workout() {
     if (newExercises) {
       setNewExercises()
     }
-    else if (isFromRoutine === '1') {
-      console.log('isFromRoutine')
-      console.log(isFromRoutine)
-      addPrevSetsToStateExercises()
+  }, [newExercises])
+
+  // Changes whenever exercises are added, removed or replaced, but not when their values change
+  const exerciseListKey = state.workoutExercises.map(exercise => exercise.clientKey).join()
+
+  // Load "Previous" for the whole list, as an exercise's occurrence number depends on those above it
+  useEffect(() => {
+    let isStale = false
+
+    const loadPreviousSets = async () => {
+      const uses: Record<number, number> = {}
+
+      try {
+        const loaded = await Promise.all(state.workoutExercises.map(async ({ clientKey, exerciseId }) => {
+          const occurrence = uses[exerciseId] = (uses[exerciseId] ?? 0) + 1
+
+          return { clientKey, previousExerciseSets: await getPreviousWorkoutSets(exerciseId, occurrence) }
+        }))
+
+        if (!isStale) dispatch({ type: 'SET_PREVIOUSEXERCISESETS', payload: loaded })
+      } catch (error) {
+        console.warn('Failed to load previous sets', error)
+      }
     }
 
-  }, [newExercises, isFromRoutine])
+    if (exerciseListKey) loadPreviousSets()
 
-  const setNewExercises = async () => {
-    console.log("useEffect running in workout.tsx")
+    return () => { isStale = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exerciseListKey])
+
+  const setNewExercises = () => {
     const parsedExercises = typeof newExercises === 'string'
       ? JSON.parse(newExercises) as Exercise[]
       : [];
 
     let exerciseStartingIndex = state.workoutExercises.length
 
-    let formattedWorkoutExercises: NewWorkoutExercise[] = parsedExercises.map((exercise, index) => {
+    const formattedWorkoutExercises: NewWorkoutExercise[] = parsedExercises.map((exercise, index) => {
       const newWorkoutExercise = {
+        clientKey: createClientKey(),
         positionIndex: exerciseStartingIndex,
         workoutId: -1,
         exerciseId: exercise.id,
         restTimer: 0,
         notes: "",
         workoutExerciseSets: [{
+          clientKey: createClientKey(),
           workoutExerciseId: exercise.id,
           exerciseSetTypeId: getExerciseSetTypeId(EXERCISESETTYPE.NORMAL),
           reps: -1,
@@ -75,73 +98,12 @@ export default function Workout() {
       return newWorkoutExercise
     })
 
-    console.log('workout.tsx updatedExercises before')
-    console.log(formattedWorkoutExercises)
-    const updatedExercises = await setPrevSets(formattedWorkoutExercises)
-    console.log('workout.tsx updatedExercises after')
-    console.log(updatedExercises)
-
-    dispatch({ type: 'ADD_NEWWORKOUTEXERCISES', payload: updatedExercises })
-  }
-
-  const setPrevSets = async (newFormattedWorkoutExercises: NewWorkoutExercise[]): Promise<NewWorkoutExercise[]> => {
-    let exerciseIdCount: Record<number, number> = {}
-    console.log('workout.tsx setPrevSets 1111')
-    console.log(newFormattedWorkoutExercises)
-    let workoutExercises;
-
-    if (isFromRoutine === '1') {
-      console.log('222222222aaa')
-      console.log(isFromRoutine)
-      workoutExercises = newFormattedWorkoutExercises
-    }
-    else {
-      console.log('22222222bbb')
-      workoutExercises = [...state.workoutExercises, ...newFormattedWorkoutExercises]
-    }
-
-    exerciseIdCount = workoutExercises.reduce((acc, workoutExercise) => {
-      acc[workoutExercise.exerciseId] = (acc[workoutExercise.exerciseId] ?? 0) + 1
-      return acc
-    }, {} as Record<number, number>)
-
-    console.log('workout.tsx setPrevSets 33333333')
-    console.log('exerciseIdCount')
-    console.log(exerciseIdCount)
-
-    // loop through and add previous sets to exercise from database
-
-    const prevSets = await Promise.all(
-      newFormattedWorkoutExercises.map(exercise =>
-        getPreviousWorkoutSets(exercise.exerciseId, exerciseIdCount[exercise.exerciseId])
-      )
-    )
-
-    console.log('workout.tsx setPrevSets 55555')
-
-    return newFormattedWorkoutExercises.map((exercise, index) => {
-      return { ...exercise, previousExerciseSets: prevSets[index] }
-    })
-  }
-
-  const addPrevSetsToStateExercises = async () => {
-    let stateExercises = [...state.workoutExercises]
-    stateExercises.forEach((exercise, index) => {
-      exercise.workoutExerciseSets = [...state.workoutExercises[index].workoutExerciseSets]
-      exercise.previousExerciseSets = []
-    });
-    // Will have to change setPrevSets function to slightly change when we are setting previous sets for current state exercises
-    console.log('workout.tsx addPrevSetsToStateExercises before ***************')
-    const updatedExercises = await setPrevSets(stateExercises)
-    console.log('workout.tsx addPrevSetsToStateExercises after ***************')
-    console.log(updatedExercises)
-
-    dispatch({ type: 'REPLACE_NEWWORKOUTEXERCISES', payload: updatedExercises })
+    dispatch({ type: 'ADD_NEWWORKOUTEXERCISES', payload: formattedWorkoutExercises })
   }
 
   // Change the currently expanded exercise
-  const updateExpandedId = (newId: number) => {
-    setExpandedId(newId)
+  const updateExpandedKey = (newKey: string | null) => {
+    setExpandedKey(newKey)
   }
 
   // const scrollToInput = (yOffset: number) => {
@@ -152,20 +114,18 @@ export default function Workout() {
   // }
 
   const saveNewWorkout = () => {
-    console.log('state.workoutExercises')
-    console.log(state.workoutExercises)
-    console.log("the timer value is currently =" + latestDurationRef.current)
-    const { total, completed } = getSetsCompleted()
+    const completed = getCompletedSetCount()
+    const warnings = getWorkoutSaveWarnings(state.workoutExercises)
     const errors = getWorkoutSaveErrors(latestDurationRef.current, state.workoutExercises.length, completed)
 
     if (errors.length > 0) {
       Alert.alert('Whoopsie doodle', formatWorkoutSaveErrors(errors))
     }
-    else if (total === completed) {
+    else if (warnings.length === 0) {
       saveWorkout()
     }
     else {
-      Alert.alert('Save Workout', 'Are you sure you want to save this workout?, there are some sets that are not completed yet. Incomplete sets will not be saved', [
+      Alert.alert('Save Workout', ['Are you sure you want to save this workout?', ...warnings].join('\n\n'), [
         {
           text: 'Save Workout', style: 'default', onPress: () => {
             saveWorkout()
@@ -176,16 +136,14 @@ export default function Workout() {
     }
   }
 
-  const getSetsCompleted = (): { total: number, completed: number } => {
-    let total = 0
+  const getCompletedSetCount = (): number => {
     let completed = 0
 
-    for (const workoutExercise of state.workoutExercises) {
-      total += workoutExercise.workoutExerciseSets.length
-      completed += workoutExercise.workoutExerciseSets.filter(workoutSet => workoutSet.isCompleted).length
+    for (const { exerciseInfo, workoutExerciseSets } of state.workoutExercises) {
+      completed += workoutExerciseSets.filter(set => isSetSaveable(set, exerciseInfo.exerciseTypeId)).length
     }
 
-    return { total: total, completed: completed }
+    return completed
   }
 
   const saveWorkout = () => {
@@ -244,7 +202,7 @@ export default function Workout() {
 
           <View style={styles.body}>
 
-            <InfoContainer isDiscardingWorkoutRef={isDiscardingWorkoutRef} latestDurationRef={latestDurationRef}/>
+            <InfoContainer isOpeningPickerRef={isOpeningPickerRef} isDiscardingWorkoutRef={isDiscardingWorkoutRef} latestDurationRef={latestDurationRef}/>
 
             <View style={{ flex: 1 }}>
 
@@ -254,14 +212,17 @@ export default function Workout() {
                   ref={flatListRef}
                   keyboardShouldPersistTaps='never'
                   data={state.workoutExercises}
-                  keyExtractor={(item) => item.positionIndex.toString()}
-                  renderItem={({ item }) => <WorkoutExercise workoutExercise={item} flatListRef={flatListRef} expandedId={expandedId} updateExpandedId={updateExpandedId} removeExercise={removeExercise} />}
+                  keyExtractor={(item) => item.clientKey}
+                  renderItem={({ item }) => <WorkoutExercise workoutExercise={item} flatListRef={flatListRef} expandedKey={expandedKey} updateExpandedKey={updateExpandedKey} removeExercise={removeExercise} />}
                 />
                 {/* </KeyboardAvoidingView> */}
               </View>
 
               <TouchableNativeFeedback
-                onPress={() => router.navigate({ pathname: ROUTES.EXERCISE, params: { returnRoute: ROUTES.WORKOUT } })}
+                onPress={() => {
+                  isOpeningPickerRef.current = true
+                  router.navigate({ pathname: ROUTES.EXERCISE, params: { returnRoute: ROUTES.WORKOUT } })
+                }}
                 background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}>
                 <View style={styles.addExercisesButton}>
                   <Text style={styles.addExercisesButtonText}>Add exercises</Text>

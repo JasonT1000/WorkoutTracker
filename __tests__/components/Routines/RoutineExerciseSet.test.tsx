@@ -61,6 +61,7 @@ const makeProps = (overrides: Partial<any> = {}) => {
   const props = {
     setIndex: 0,
     exerciseSet: {
+      clientKey: 'set',
       routineExerciseId: 1,
       exerciseSetTypeId: 1, // NORMAL
       reps: 10,
@@ -132,6 +133,7 @@ describe('RoutineExerciseSet', () => {
     const props = makeProps({
       exerciseTypeId: 2, // WEIGHT -> [weight, reps]
       exerciseSet: {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: -1, // should become '' in the second input

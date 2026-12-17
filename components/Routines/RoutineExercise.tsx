@@ -1,5 +1,5 @@
 import { getSetTypeComponent } from '@/helperFiles/exerciseFunctions';
-import { getExerciseSetTypeId, toTitleCase } from '@/helperFiles/helperFunctions';
+import { createClientKey, getExerciseSetTypeId, toTitleCase } from '@/helperFiles/helperFunctions';
 import { EXERCISESETTYPE, NewRoutineExercise, NewRoutineExerciseSet } from '@/helperFiles/helperTypes';
 import Entypo from "@react-native-vector-icons/entypo";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
@@ -13,13 +13,13 @@ import RoutineExerciseSetHeader from './RoutineExerciseSetHeader';
 type RoutineExerciseProps = {
     routineExercise: NewRoutineExercise
     flatListRef: React.RefObject<FlatList<any> | null>
-    expandedId: number
-    updateExpandedId: (routineExerciseId: number) => void
+    expandedKey: string | null
+    updateExpandedKey: (clientKey: string | null) => void
     showRoutineExerciseMenu: (routineExerciseIndex: number, routineExerciseId: number) => void
     // scrollToInput: (yOffset: number) => void
 }
 
-export default function RoutineExercise({ routineExercise, flatListRef, expandedId, updateExpandedId, showRoutineExerciseMenu }: RoutineExerciseProps) {
+export default function RoutineExercise({ routineExercise, flatListRef, expandedKey, updateExpandedKey, showRoutineExerciseMenu }: RoutineExerciseProps) {
     const dispatch = useContext(DispatchContext)
     const routineExerciseRef = useRef<View>(null)
     // const [tempIndex, setTempIndex] = useState<number>(routineExercise.routineExerciseSets.length - 1)
@@ -65,6 +65,7 @@ export default function RoutineExercise({ routineExercise, flatListRef, expanded
             type: 'ADD_NEWROUTINEEXERCISESET', payload: {
                 newRoutineExerciseIndex: routineExercise.positionIndex,
                 newExerciseSet: {
+                    clientKey: createClientKey(),
                     // tempIndex: getTempIndex(),
                     routineExerciseId: routineExercise.exerciseId,
                     exerciseSetTypeId: getExerciseSetTypeId(EXERCISESETTYPE.NORMAL),
@@ -93,13 +94,13 @@ export default function RoutineExercise({ routineExercise, flatListRef, expanded
     }
 
 
-    if (expandedId === routineExercise.positionIndex) { // Expanded View
+    if (expandedKey === routineExercise.clientKey) { // Expanded View
         return (
             <View style={styles.routineExerciseContainer} ref={routineExerciseRef}>
                 <View style={styles.routineExerciseTitleContainer}>
                     <Image source={require('@/assets/images/react-logo.png')} style={styles.exerciseImage} />
                     <TouchableNativeFeedback
-                        onPress={() => { updateExpandedId(-1) }}
+                        onPress={() => { updateExpandedKey(null) }}
                         background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}
                     >
                         <View style={styles.routineExerciseTitleTouchContainer}>
@@ -137,7 +138,7 @@ export default function RoutineExercise({ routineExercise, flatListRef, expanded
                     {
                         routineExercise.routineExerciseSets.map((exerciseSet, index) => (
                             <RoutineExerciseSet
-                                key={'re' + index.toString()}
+                                key={exerciseSet.clientKey}
                                 setIndex={index}
                                 exerciseSet={exerciseSet}
                                 routineExercisePositionIndex={routineExercise.positionIndex}
@@ -163,7 +164,7 @@ export default function RoutineExercise({ routineExercise, flatListRef, expanded
     else { // Collapsed View
         return (
             <TouchableNativeFeedback
-                onPress={() => { updateExpandedId(routineExercise.positionIndex) }}
+                onPress={() => { updateExpandedKey(routineExercise.clientKey) }}
                 background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}
             >
                 <View style={styles.routineExerciseContainer}>
@@ -174,7 +175,7 @@ export default function RoutineExercise({ routineExercise, flatListRef, expanded
                             <View style={styles.routineExerciseSetInfoContainer}>
                                 {
                                     routineExercise.routineExerciseSets.map((exerciseSet, index) => (
-                                        <View key={'re' + index.toString()} style={{ flexDirection: 'row' }}>
+                                        <View key={exerciseSet.clientKey} style={{ flexDirection: 'row' }}>
                                             {
                                                 getSetTypeComponent(exerciseSet, routineExercise.exerciseInfo.exerciseTypeId, index)
                                             }

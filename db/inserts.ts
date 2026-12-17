@@ -1,4 +1,5 @@
-import { NewRoutineExercise, NewRoutineExerciseSet, NewWorkoutExercise, NewWorkoutExerciseSet } from '@/helperFiles/helperTypes';
+import { NewRoutineExercise, NewRoutineExerciseSet, NewWorkoutExercise } from '@/helperFiles/helperTypes';
+import { isSetSaveable } from '@/helperFiles/helperFunctions';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from './dbConnection';
 import { cardioProgram, routine, routineExercise, routineExerciseSet, workout, workoutExercise, workoutExerciseSet } from './schema';
@@ -50,7 +51,8 @@ const insertRoutineExercisesTx = (tx: Tx, routineId: number, exercises: NewRouti
             tx.insert(routineExerciseSet).values({
                 routineExerciseId: inserted.id,
                 exerciseSetTypeId: exerciseSet.exerciseSetTypeId,
-                reps: exerciseSet.reps > 0 ? exerciseSet.reps : 1,
+                // 0 is a weight with the reps left blank. Cardio and stretch sets are stored with 1.
+                reps: exerciseSet.reps > 0 ? exerciseSet.reps : exerciseSet.weight ? 0 : 1,
                 weight: exerciseSet.weight ? exerciseSet.weight : null,
                 distance: exerciseSet.distance ? exerciseSet.distance : null,
                 time: exerciseSet.time ? exerciseSet.time : null,
@@ -127,6 +129,7 @@ export type WorkoutToSave = {
 
 /**
  * Saves a workout with its exercises and completed sets in one transaction.
+ * Exercises with no sets to save are skipped, even if they have a note.
  * Returns the new workout id.
  */
 export const saveWorkoutToDb = (workoutData: WorkoutToSave, exercises: NewWorkoutExercise[]): number => {
@@ -138,9 +141,12 @@ export const saveWorkoutToDb = (workoutData: WorkoutToSave, exercises: NewWorkou
             notes: workoutData.notes !== '' ? workoutData.notes : null
         }).returning({ id: workout.id }).get();
 
-        for (const exerciseData of exercises) {
+        const performedExercises = exercises.filter(({ exerciseInfo, workoutExerciseSets }) =>
+            workoutExerciseSets.some(set => isSetSaveable(set, exerciseInfo.exerciseTypeId)));
+
+        for (const [positionIndex, exerciseData] of performedExercises.entries()) {
             const insertedExercise = tx.insert(workoutExercise).values({
-                positionIndex: exerciseData.positionIndex,
+                positionIndex,
                 workoutId: insertedWorkout.id,
                 exerciseId: exerciseData.exerciseId,
                 restTimer: exerciseData.restTimer,
@@ -148,7 +154,7 @@ export const saveWorkoutToDb = (workoutData: WorkoutToSave, exercises: NewWorkou
             }).returning({ id: workoutExercise.id }).get();
 
             for (const exerciseSet of exerciseData.workoutExerciseSets) {
-                if (!setHasSomeValues(exerciseSet)) continue;
+                if (!isSetSaveable(exerciseSet, exerciseData.exerciseInfo.exerciseTypeId)) continue;
 
                 tx.insert(workoutExerciseSet).values({
                     workoutExerciseId: insertedExercise.id,
@@ -172,15 +178,6 @@ export const saveWorkoutToDb = (workoutData: WorkoutToSave, exercises: NewWorkou
 
 const routineSetHasSomeValues = (exerciseSet: NewRoutineExerciseSet): boolean => {
     return !!(
-        exerciseSet.reps > 0
-        || exerciseSet.weight && exerciseSet.weight > 0
-        || exerciseSet.distance && exerciseSet.distance > 0
-        || exerciseSet.time && exerciseSet.time > 0
-    );
-}
-
-const setHasSomeValues = (exerciseSet: NewWorkoutExerciseSet): boolean => {
-    return exerciseSet.isCompleted && !!(
         exerciseSet.reps > 0
         || exerciseSet.weight && exerciseSet.weight > 0
         || exerciseSet.distance && exerciseSet.distance > 0

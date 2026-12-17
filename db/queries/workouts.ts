@@ -20,7 +20,7 @@ import {
   EXERCISETYPE,
   ExerciseProgressPoint,
   ExerciseWeightOption,
-  NewWorkoutExerciseSet,
+  PreviousExerciseSet,
   PROGRESSMETRIC,
   ProgressExerciseOption,
   REPAGGREGATION,
@@ -51,55 +51,64 @@ export const getRoutineExerciseSets = async (
 };
 
 /**
- * Gets last 6 exercises with passed in id from database. Can have same exercise added multiple times to a single workout.
- * Then returns all sets for exercise based on the count. So if exercise is pullups, we first find all exercises added to latest workout that are pullups.
- * Will return the pullups sets information based on the count so if its for the second set of pullups we take the count which would be 2
- * and return the sets info from the lastWorkoutExercises at the second index.
- * @param exerciseId exercise id to search for
- * @param exerciseIdCount to find which exercise we want to get sets from when we have same exercise used multiple times in a single workout
- * @returns
+ * Gets the sets to show as "Previous" for an exercise, which can be in a workout more than once.
+ * Uses the latest workout (by date) that has saved sets for at least `occurrence` uses of the
+ * exercise, so skipping the second use doesn't erase its Previous values.
+ *
+ * @param exerciseId - The exercise to look up.
+ * @param occurrence - 1 for the first use of the exercise in list order, 2 for the second, and so on.
  */
 export const getPreviousWorkoutSets = async (
   exerciseId: number,
-  exerciseIdCount: number,
-): Promise<NewWorkoutExerciseSet[]> => {
-  console.log("exerciseId");
-  console.log(exerciseId);
-  console.log("exerciseIdCount");
-  console.log(exerciseIdCount);
-  const lastWorkoutExercises = await db
-    .select({ workoutExerciseId: workoutExercise.id })
+  occurrence: number,
+): Promise<PreviousExerciseSet[]> => {
+  // The inner joins to the sets leave out exercises that were saved without any
+  const [lastWorkout] = await db
+    .select({ id: workout.id })
+    .from(workout)
+    .innerJoin(workoutExercise, eq(workoutExercise.workoutId, workout.id))
+    .innerJoin(
+      workoutExerciseSet,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
+    )
+    .where(eq(workoutExercise.exerciseId, exerciseId))
+    .groupBy(workout.id)
+    .having(sql`COUNT(DISTINCT ${workoutExercise.id}) >= ${occurrence}`)
+    .orderBy(desc(workout.datetime), desc(workout.id))
+    .limit(1);
+
+  if (!lastWorkout) return [];
+
+  const uses = await db
+    .selectDistinct({
+      id: workoutExercise.id,
+      positionIndex: workoutExercise.positionIndex,
+    })
     .from(workoutExercise)
-    .where(sql`${workoutExercise.exerciseId} = ${exerciseId}`)
-    .orderBy(desc(workoutExercise.id))
-    .limit(6);
+    .innerJoin(
+      workoutExerciseSet,
+      eq(workoutExerciseSet.workoutExerciseId, workoutExercise.id),
+    )
+    .where(
+      and(
+        eq(workoutExercise.workoutId, lastWorkout.id),
+        eq(workoutExercise.exerciseId, exerciseId),
+      ),
+    )
+    .orderBy(asc(workoutExercise.positionIndex), asc(workoutExercise.id));
 
-  console.log("lastWorkoutExercises");
-  console.log(lastWorkoutExercises);
+  const sets = await db
+    .select()
+    .from(workoutExerciseSet)
+    .where(eq(workoutExerciseSet.workoutExerciseId, uses[occurrence - 1].id))
+    .orderBy(asc(workoutExerciseSet.id));
 
-  if (
-    lastWorkoutExercises.length > 0 &&
-    lastWorkoutExercises[exerciseIdCount - 1]
-  ) {
-    const sets = await db
-      .select()
-      .from(workoutExerciseSet)
-      .where(
-        eq(
-          workoutExerciseSet.workoutExerciseId,
-          lastWorkoutExercises[exerciseIdCount - 1].workoutExerciseId,
-        ),
-      );
-
-    return formatExerciseSetData(sets);
-  }
-
-  return [];
+  return formatExerciseSetData(sets);
 };
 
 const formatExerciseSetData = (
   setData: schema.WorkoutExerciseSet[],
-): NewWorkoutExerciseSet[] => {
+): PreviousExerciseSet[] => {
   return setData.map((exerciseSet, index) => {
     const newExerciseSet = {
       workoutExerciseId: exerciseSet.id,

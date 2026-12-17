@@ -1,10 +1,10 @@
 // import { getSetTypeComponent } from '@/helperFiles/exerciseFunctions';
 import { getSetTypeComponent } from '@/helperFiles/exerciseFunctions';
-import { getExerciseSetTypeId, toTitleCase } from '@/helperFiles/helperFunctions';
+import { createClientKey, getExerciseSetTypeId, isSetSaveable, toTitleCase } from '@/helperFiles/helperFunctions';
 import { EXERCISESETTYPE, NewWorkoutExercise, NewWorkoutExerciseSet } from '@/helperFiles/helperTypes';
 import Entypo from "@react-native-vector-icons/entypo";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
-import React, { useContext, useRef, useState } from 'react';
+import React, { useContext, useRef } from 'react';
 import { Alert, FlatList, Image, StyleSheet, Text, TextInput, TouchableNativeFeedback, View } from 'react-native';
 import { Float } from 'react-native/Libraries/Types/CodegenTypes';
 import { DispatchContext } from '../../state/workout/workoutExerciseContext';
@@ -15,16 +15,15 @@ import WorkoutExerciseSetHeader from './WorkoutExerciseSetHeader';
 type WorkoutExerciseProps = {
     workoutExercise: NewWorkoutExercise
     flatListRef: React.RefObject<FlatList<any> | null>
-    expandedId: number
-    updateExpandedId: (workoutExerciseId: number) => void
+    expandedKey: string | null
+    updateExpandedKey: (clientKey: string | null) => void
     removeExercise: (exerciseIndex: number, exerciseName: string) => void
     // scrollToInput: (yOffset: number) => void
 }
 
-export default function WorkoutExercise({ workoutExercise, flatListRef, expandedId, updateExpandedId, removeExercise }: WorkoutExerciseProps) {
+export default function WorkoutExercise({ workoutExercise, flatListRef, expandedKey, updateExpandedKey, removeExercise }: WorkoutExerciseProps) {
     const dispatch = useContext(DispatchContext)
     // const state = useContext(StateContext)
-    const [notes, setNotes] = useState<string>(workoutExercise.notes)
     // Refs
     const workoutExerciseRef = useRef<View>(null)
     // const [tempIndex, setTempIndex] = useState<number>(routineExercise.routineExerciseSets.length - 1)
@@ -70,6 +69,7 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
             type: 'ADD_NEWWORKOUTEXERCISESET', payload: {
                 newWorkoutExerciseIndex: workoutExercise.positionIndex,
                 newExerciseSet: {
+                    clientKey: createClientKey(),
                     workoutExerciseId: workoutExercise.exerciseId,
                     exerciseSetTypeId: getExerciseSetTypeId(EXERCISESETTYPE.NORMAL),
                     reps: -1,
@@ -80,15 +80,16 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
     }
 
     const setSetToPrevious = (setIndex: number) => {
-        console.log('setIndex')
-        console.log(setIndex)
         if (workoutExercise.previousExerciseSets.length > 0 && workoutExercise.previousExerciseSets[setIndex]) {
-            console.log("@@@@@@@@@@@@@@@")
             dispatch({
                 type: 'SET_NEWWORKOUTEXERCISESET', payload: {
                     newWorkoutExerciseIndex: workoutExercise.positionIndex,
                     setIndex: setIndex,
-                    exerciseSet: { ...workoutExercise.previousExerciseSets[setIndex], isCompleted: false }
+                    exerciseSet: {
+                        ...workoutExercise.previousExerciseSets[setIndex],
+                        clientKey: workoutExercise.workoutExerciseSets[setIndex].clientKey,
+                        isCompleted: false
+                    }
                 }
             })
         }
@@ -106,13 +107,13 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
     }
 
     const getSetsCompletedText = () => {
-        const completed = workoutExercise.workoutExerciseSets.filter(exerciseSet => exerciseSet.isCompleted).length
+        const completed = workoutExercise.workoutExerciseSets.filter(exerciseSet => isSetSaveable(exerciseSet, workoutExercise.exerciseInfo.exerciseTypeId)).length
         const total = workoutExercise.workoutExerciseSets.length
 
         return `${completed}/${total} done`
     }
 
-    const updateExerciseNotes = () => {
+    const updateExerciseNotes = (notes: string) => {
         dispatch({
             type: 'UPDATE_WORKOUTNOTES', payload: {
                 exerciseIndex: workoutExercise.positionIndex,
@@ -127,13 +128,13 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
     //     scrollToInput(y)
     // }
 
-    if (expandedId === workoutExercise.positionIndex) { // Expanded View
+    if (expandedKey === workoutExercise.clientKey) { // Expanded View
         return (
             <View style={styles.workoutExerciseContainer} ref={workoutExerciseRef}>
                 <View style={styles.workoutExerciseTitleContainer}>
                     <Image source={require('@/assets/images/react-logo.png')} style={styles.exerciseImage} />
                     <TouchableNativeFeedback
-                        onPress={() => { updateExpandedId(-1) }}
+                        onPress={() => { updateExpandedKey(null) }}
                         background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}
                     >
                         <View style={styles.workoutExerciseTitleTouchContainer}>
@@ -152,10 +153,8 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
 
                 <TextInput
                     style={styles.workoutExerciseNotesText}
-                    value={notes}
-                    onChangeText={(text) => { setNotes(text) }}
-                    onSubmitEditing={(e) => { updateExerciseNotes() }}
-                    onBlur={(e) => { updateExerciseNotes() }}
+                    value={workoutExercise.notes}
+                    onChangeText={updateExerciseNotes}
                     placeholder='Notes...'
                     placeholderTextColor={'#858585ff'}
                 />
@@ -175,7 +174,7 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
                     {
                         workoutExercise.workoutExerciseSets.map((exerciseSet, index) => (
                             <WorkoutExerciseSet
-                                key={'es' + workoutExercise.positionIndex + ' ' + index.toString()}
+                                key={exerciseSet.clientKey}
                                 setIndex={index}
                                 exerciseSet={exerciseSet}
                                 workoutExercisePositionIndex={workoutExercise.positionIndex}
@@ -202,7 +201,7 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
     else { // Collapsed View
         return (
             <TouchableNativeFeedback
-                onPress={() => { updateExpandedId(workoutExercise.positionIndex) }}
+                onPress={() => { updateExpandedKey(workoutExercise.clientKey) }}
                 background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}
             >
                 <View style={styles.workoutExerciseContainer}>
@@ -215,7 +214,7 @@ export default function WorkoutExercise({ workoutExercise, flatListRef, expanded
                             <View style={styles.workoutExerciseSetInfoContainer}>
                                 {
                                     workoutExercise.workoutExerciseSets.map((exerciseSet, index) => (
-                                        <View key={'es' + workoutExercise.positionIndex + ' ' + index.toString()} style={{ flexDirection: 'row' }}>
+                                        <View key={exerciseSet.clientKey} style={{ flexDirection: 'row' }}>
                                             {
                                                 getSetTypeComponent(exerciseSet, workoutExercise.exerciseInfo.exerciseTypeId, index)
 

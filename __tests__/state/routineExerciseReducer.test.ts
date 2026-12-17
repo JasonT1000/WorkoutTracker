@@ -2,12 +2,13 @@ import { NewRoutineExercise } from "@/helperFiles/helperTypes";
 import { initialState, reducer, State } from "@/state/routine/routineExerciseReducer";
 
 const makeExercise = (positionIndex: number, exerciseId: number): NewRoutineExercise => ({
+  clientKey: `exercise${exerciseId}`,
   positionIndex,
   routineId: 1,
   exerciseId,
   restTimer: 0,
   notes: "",
-  routineExerciseSets: [{ routineExerciseId: exerciseId, exerciseSetTypeId: 1, reps: -1 }],
+  routineExerciseSets: [{ clientKey: `set${exerciseId}`, routineExerciseId: exerciseId, exerciseSetTypeId: 1, reps: -1 }],
   exerciseInfo: { name: `exercise ${exerciseId}`, imageUrl: null, exerciseTypeId: 1 },
 });
 

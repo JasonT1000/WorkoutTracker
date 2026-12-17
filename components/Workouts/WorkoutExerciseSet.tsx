@@ -1,8 +1,8 @@
-import { formatTime } from '@/helperFiles/helperFunctions'
-import { EXERCISESETTYPE, ExerciseSetTypes, EXERCISETYPE, ExerciseTypes, NewWorkoutExerciseSet, NewWorkoutExerciseSetKey, ROUTES } from '@/helperFiles/helperTypes'
+import { formatTime, getNumberInputText, hasRequiredSetValues } from '@/helperFiles/helperFunctions'
+import { EXERCISESETTYPE, ExerciseSetTypes, EXERCISETYPE, ExerciseTypes, NewWorkoutExerciseSet, NewWorkoutExerciseSetKey, PreviousExerciseSet, ROUTES } from '@/helperFiles/helperTypes'
 import Checkbox from 'expo-checkbox'
 import { router } from 'expo-router'
-import React, { ReactNode, useEffect, useRef, useState } from 'react'
+import React, { ReactNode, useState } from 'react'
 import { Alert, StyleProp, StyleSheet, Text, TextInput, TextStyle, TouchableNativeFeedback, View } from 'react-native'
 import { TimerPickerModal } from 'react-native-timer-picker'
 import { Float } from 'react-native/Libraries/Types/CodegenTypes'
@@ -13,7 +13,7 @@ type WorkoutExerciseSetProps = {
     exerciseSet: NewWorkoutExerciseSet
     workoutExercisePositionIndex: number
     exerciseTypeId: number
-    previousExerciseSet: NewWorkoutExerciseSet | null
+    previousExerciseSet: PreviousExerciseSet | null
     setSetToPrevious: (setIndex: number) => void
     updateSet: (setIndex: number, field: keyof NewWorkoutExerciseSet, value: number | Float | boolean) => void
     // removeSet: (setIndex: number) => void
@@ -31,62 +31,24 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
         [EXERCISETYPE.STRETCH]: { exerciseTypeKeys: [NewWorkoutExerciseSetKey.TIME] },
     }
 
-    // set default values when populating text inputs
-    // TODO: should the else statement be checking to set number, floats etc not setting everything to string??
-    const initTempValues = (): Record<number, string> => {
-        const updatedTempValues = inputCountMap[ExerciseTypes[exerciseTypeId]].exerciseTypeKeys.reduce((acc, key, index) => {
-            if (key === NewWorkoutExerciseSetKey.ISCOMPLETED) {
-                acc[index] = exerciseSet[key]?.toString() ?? false
-            }
-            else if (exerciseSet[key] && exerciseSet[key] < 0) {
-                acc[index] = ''
-            }
-            else {
-                acc[index] = exerciseSet[key]?.toString() ?? ''
-            }
-
-            return acc;
-
-        }, {} as Record<number, string>);
-
-        return updatedTempValues
-    }
-
     // State
-    const [workoutExerciseSetElements, setWorkoutExerciseSetElements] = useState(inputCountMap[ExerciseTypes[exerciseTypeId]])
-    const [tempValues, setTempValues] = useState<Record<number, string>>({})
-    const [isChecked, setIsChecked] = useState<boolean>(exerciseSet.isCompleted)
+    const [workoutExerciseSetElements] = useState(inputCountMap[ExerciseTypes[exerciseTypeId]])
+    // Raw text as typed. The store has the numbers, and the tick.
+    const [typedText, setTypedText] = useState<Partial<Record<keyof NewWorkoutExerciseSet, string>>>({})
     const [showPicker, setShowPicker] = useState<boolean>(false)
-    // const [timeString, setTimeString] = useState<string | null>(null)
 
-    // Refs
-    const workoutExerciseSetElementIndexRef = useRef(-1)
-
-    useEffect(() => {
-        // only update tempValues if there is a difference between them and exerciseSet
-        if (hasExerciseSetChanged()) {
-            setTempValues(initTempValues())
-        }
-    }, [exerciseSet])
-
-    const hasExerciseSetChanged = () => {
-        return inputCountMap[ExerciseTypes[exerciseTypeId]].exerciseTypeKeys.some((element, index) => {
-            return exerciseSet[element] && exerciseSet[element].toString() !== tempValues[index]
-        });
-    }
-
-    const onHandleChange = (index: number, text: string) => {
-        setTempValues((prev) => ({ ...prev, [index]: text }))
+    const onHandleChange = (key: keyof NewWorkoutExerciseSet, text: string) => {
+        setTypedText((prev) => ({ ...prev, [key]: text }))
+        updateSet(setIndex, key, parseFloat(text))
     }
 
     const onHandleCheckboxChange = (value: boolean) => {
-        if (exerciseSet.reps > 0
-            || exerciseSet.weight && exerciseSet.weight > 0
-            || exerciseSet.distance && exerciseSet.distance > 0
-            || exerciseSet.time && exerciseSet.time > 0
-        ) {
-            setIsChecked(value)
+        // Unticking is always allowed, as the values may have been cleared since it was ticked
+        if (!value || hasRequiredSetValues(exerciseSet, exerciseTypeId)) {
             updateSet(setIndex, NewWorkoutExerciseSetKey.ISCOMPLETED, value)
+        }
+        else if (exerciseSet.weight && exerciseSet.weight > 0) {
+            Alert.alert('Whoopsie doodle', 'Enter the reps before completing this set')
         }
         else {
             Alert.alert('Whoopsie doodle', 'There are no set values to complete')
@@ -104,7 +66,7 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
         }
     }
 
-    const highlightStyle = { backgroundColor: isChecked ? '#0fb80065' : undefined }
+    const highlightStyle = { backgroundColor: exerciseSet.isCompleted ? '#0fb80065' : undefined }
 
     const updateSetTime = ({ hours, minutes, seconds }: { hours?: number; minutes?: number; seconds?: number; }) => {
         let totalSeconds = 0;
@@ -120,32 +82,28 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
         }
 
         updateSet(setIndex, NewWorkoutExerciseSetKey.TIME, totalSeconds)
-        setTempValues((prev) => ({ ...prev, [workoutExerciseSetElementIndexRef.current]: totalSeconds.toString() }))
     };
 
     const setWorkoutExerciseSetValuesToPrevious = () => {
         setSetToPrevious(setIndex)
     }
 
-    const getSetElement = (exerciseSetTypeKey: keyof NewWorkoutExerciseSet, index: number): ReactNode => {
+    const getSetElement = (exerciseSetTypeKey: keyof NewWorkoutExerciseSet): ReactNode => {
 
         switch (exerciseSetTypeKey) {
             case NewWorkoutExerciseSetKey.TIME:
                 return <TouchableNativeFeedback
-                    key={'we' + workoutExercisePositionIndex.toString() + 'wes' + setIndex + 'i' + index.toString()}
-                    onPress={() => {
-                        workoutExerciseSetElementIndexRef.current = index
-                        setShowPicker(true)
-                    }}
+                    key={exerciseSetTypeKey}
+                    onPress={() => setShowPicker(true)}
                     background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}>
                     <View>
-                        <Text style={getStyleElement(parseInt(tempValues[index]))}>{tempValues[index] ? formatTime(parseInt(tempValues[index])) : '-'}</Text>
+                        <Text style={getStyleElement(exerciseSet.time)}>{exerciseSet.time !== undefined ? formatTime(exerciseSet.time) : '-'}</Text>
                     </View>
                 </TouchableNativeFeedback>
 
             case NewWorkoutExerciseSetKey.CARDIOPROGRAMID:
                 return <TouchableNativeFeedback
-                    key={'we' + workoutExercisePositionIndex.toString() + 'wes' + setIndex + 'i' + index.toString()}
+                    key={exerciseSetTypeKey}
                     onPress={() => {
                         router.navigate({
                             pathname: ROUTES.CARDIOPROGRAMS,
@@ -165,12 +123,10 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
 
             default:
                 return <TextInput
-                    key={'we' + workoutExercisePositionIndex.toString() + 'wes' + setIndex + 'i' + index.toString()}
+                    key={exerciseSetTypeKey}
                     style={styles.workoutExerciseSetDataText}
-                    value={tempValues[index]}
-                    onChangeText={(text) => { onHandleChange(index, text) }}
-                    onSubmitEditing={(e) => { updateSet(setIndex, exerciseSetTypeKey, parseFloat(e.nativeEvent.text)) }}
-                    onBlur={(e) => { updateSet(setIndex, exerciseSetTypeKey, parseFloat(tempValues[index])) }}
+                    value={getNumberInputText(typedText[exerciseSetTypeKey], exerciseSet[exerciseSetTypeKey] as number | undefined)}
+                    onChangeText={(text) => { onHandleChange(exerciseSetTypeKey, text) }}
                     placeholder='-'
                     placeholderTextColor={'#858585ff'}
                     keyboardType='number-pad'
@@ -188,14 +144,7 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
     }
 
     const initDatePicker = (): { hours: number, minutes: number, seconds: number } => {
-        let tempTimeValueIndex = 0
-        let tempValueTime = 0
-
-        inputCountMap[ExerciseTypes[exerciseTypeId]].exerciseTypeKeys.forEach((element, index) => {
-            if (element === NewWorkoutExerciseSetKey.TIME) { tempTimeValueIndex = index }
-        });
-
-        tempValueTime = parseInt(tempValues[tempTimeValueIndex])
+        const tempValueTime = exerciseSet.time ?? 0
 
         const hrs = Math.floor(tempValueTime / 3600);
         const mins = Math.floor((tempValueTime % 3600) / 60);
@@ -224,9 +173,9 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
                 <PreviousSetText exerciseTypeId={exerciseTypeId} previousExerciseSet={previousExerciseSet} usePrevSetVales={setWorkoutExerciseSetValuesToPrevious} />
 
                 {
-                    Array.from(workoutExerciseSetElements.exerciseTypeKeys).map((exerciseSetTypeKey, index) => (
+                    Array.from(workoutExerciseSetElements.exerciseTypeKeys).map((exerciseSetTypeKey) => (
 
-                        getSetElement(exerciseSetTypeKey, index)
+                        getSetElement(exerciseSetTypeKey)
 
                     ))
                 }
@@ -236,9 +185,9 @@ export default function WorkoutExerciseSet({ setIndex, exerciseSet, workoutExerc
             <View style={styles.checkboxContainer}>
                 <Checkbox
                     style={styles.workoutExerciseSetCheckbox}
-                    value={isChecked}
+                    value={exerciseSet.isCompleted}
                     onValueChange={(e) => onHandleCheckboxChange(e.valueOf())}
-                    color={isChecked ? '#0fb800ff' : undefined}
+                    color={exerciseSet.isCompleted ? '#0fb800ff' : undefined}
                 />
             </View>
 

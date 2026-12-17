@@ -1,5 +1,5 @@
 import { formatTimerTime } from '@/helperFiles/helperFunctions'
-import { EXERCISETYPE, ExerciseTypes, NewWorkoutExerciseSet } from '@/helperFiles/helperTypes'
+import { EXERCISETYPE, ExerciseTypes, PreviousExerciseSet } from '@/helperFiles/helperTypes'
 import { StyleSheet, Text, TouchableNativeFeedback, View } from 'react-native'
 
 type PreviousSetTextProps = {
@@ -7,7 +7,7 @@ type PreviousSetTextProps = {
     // exerciseSet: NewWorkoutExerciseSet
     // workoutExercisePositionIndex: number
     exerciseTypeId: number
-    previousExerciseSet: NewWorkoutExerciseSet | null
+    previousExerciseSet: PreviousExerciseSet | null
     usePrevSetVales: () => void
 }
 

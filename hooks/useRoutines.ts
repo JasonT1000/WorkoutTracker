@@ -1,7 +1,7 @@
 import { dbDeleteRoutine } from '@/db/queries/routines';
 import { getRoutineExerciseSets } from '@/db/queries/workouts';
 import * as schema from '@/db/schema';
-import { toTitleCase } from '@/helperFiles/helperFunctions';
+import { createClientKey, toTitleCase } from '@/helperFiles/helperFunctions';
 import { NewRoutineExercise, NewRoutineExerciseSet, NewWorkoutExercise, NewWorkoutExerciseSet, ROUTES } from '@/helperFiles/helperTypes';
 import { DispatchContext as RoutineDispatchContext, StateContext as RoutineStateContext } from '@/state/routine/routineExerciseContext';
 import { DispatchContext as WorkoutDispatchContext, StateContext as WorkoutStateContext } from '@/state/workout/workoutExerciseContext';
@@ -90,9 +90,10 @@ export default function useRoutines() {
         if (!sets) return [];
         return sets.map(set => {
             const newExerciseSet: NewWorkoutExerciseSet = {
+                clientKey: createClientKey(),
                 workoutExerciseId: set.id,
                 exerciseSetTypeId: set.exerciseSetTypeId,
-                reps: set.reps,
+                reps: set.reps > 0 ? set.reps : -1, // stored as 0 when left blank
                 ...(set.weight !== null && { weight: set.weight }),
                 ...(set.distance != null && { distance: set.distance }),
                 ...(set.time != null && { time: set.time }),
@@ -106,11 +107,13 @@ export default function useRoutines() {
 
     const convertToWorkoutExercises = (routineExercisesArr: RoutineExerciseExtra[], routineExerciseSets: Record<number, schema.RoutineExerciseSet[]>): NewWorkoutExercise[] => {
         const workoutExercises = routineExercisesArr.map(exercise => ({
+            clientKey: createClientKey(),
             positionIndex: exercise.positionIndex,
             workoutId: -1,
             exerciseId: exercise.exerciseId,
             restTimer: exercise.restTimer ?? 0,
             notes: exercise.notes ?? '',
+            routineNotes: exercise.notes ?? '',
             workoutExerciseSets: convertToWorkoutSets(routineExerciseSets[exercise.routineExerciseId]),
             previousExerciseSets: [],
             exerciseInfo: {
@@ -161,11 +164,24 @@ export default function useRoutines() {
     };
 
 
+    const confirmDiscard = (title: string, message: string, onDiscard: () => void) => {
+        Alert.alert(title, message, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Discard', style: 'destructive', onPress: onDiscard }
+        ]);
+    };
+
     const startRoutine = async (routineId: number) => {
-        if (workoutState?.duration && workoutState.duration !== 0) {
-            console.log('A workout is already in progress');
+        // Not duration: it is only stored when the workout screen loses focus
+        if (workoutState.workoutExercises.length > 0) {
+            confirmDiscard('Workout in progress', 'Discard the current workout?', () => replaceWorkout(routineId));
+            return;
         }
 
+        await replaceWorkout(routineId);
+    };
+
+    const replaceWorkout = async (routineId: number) => {
         const formattedExercises = getFormattedRoutineExercises(routineId);
         const formattedExerciseSets = await getFormattedRoutineExerciseSets(routineId, formattedExercises);
         const newWorkoutExercises = convertToWorkoutExercises(formattedExercises, formattedExerciseSets);
@@ -178,16 +194,17 @@ export default function useRoutines() {
             }
         });
 
-        router.replace({ pathname: ROUTES.WORKOUT, params: { isFromRoutine: 1 } });
+        router.replace({ pathname: ROUTES.WORKOUT });
     };
 
     const convertToRoutineSets = (sets: schema.RoutineExerciseSet[] | undefined): NewRoutineExerciseSet[] => {
         if (!sets) return [];
         return sets.map(set => {
             const newExerciseSet: NewRoutineExerciseSet = {
+                clientKey: createClientKey(),
                 routineExerciseId: set.id,
                 exerciseSetTypeId: set.exerciseSetTypeId,
-                reps: set.reps,
+                reps: set.reps > 0 ? set.reps : -1, // stored as 0 when left blank
                 ...(set.weight !== null && { weight: set.weight }),
                 ...(set.distance != null && { distance: set.distance }),
                 ...(set.time != null && { time: set.time }),
@@ -200,6 +217,7 @@ export default function useRoutines() {
 
     const convertToRoutineExercises = (routineId: number, routineExercisesArr: RoutineExerciseExtra[], routineExerciseSets: Record<number, schema.RoutineExerciseSet[]>): NewRoutineExercise[] => {
         const routineExercises = routineExercisesArr.map(exercise => ({
+            clientKey: createClientKey(),
             positionIndex: exercise.positionIndex,
             routineId: routineId,
             exerciseId: exercise.exerciseId,
@@ -217,10 +235,17 @@ export default function useRoutines() {
     };
 
     const editExistingRoutine = async (routineId: number, routineName: string) => {
-        if (routineState?.routineExercises && routineState.routineExercises.length > 0) {
-            console.log('A routine is still open for editing');
+        const { isDirty, routineName: draftName, routineExercises: draftExercises } = routineState;
+
+        if (isDirty && (draftName !== '' || draftExercises.length > 0)) {
+            confirmDiscard('Unsaved routine', 'Discard the changes to the routine you were editing?', () => replaceRoutineDraft(routineId, routineName));
+            return;
         }
 
+        await replaceRoutineDraft(routineId, routineName);
+    };
+
+    const replaceRoutineDraft = async (routineId: number, routineName: string) => {
         //TODO: create equivalent functions for the following
         const formattedExercises = getFormattedRoutineExercises(routineId);
         const formattedExerciseSets = await getFormattedRoutineExerciseSets(routineId, formattedExercises);

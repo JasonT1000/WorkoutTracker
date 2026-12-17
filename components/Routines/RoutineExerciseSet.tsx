@@ -1,3 +1,4 @@
+import { getNumberInputText } from '@/helperFiles/helperFunctions'
 import { EXERCISESETTYPE, ExerciseSetTypes, EXERCISETYPE, ExerciseTypes, NewRoutineExerciseSet, NewRoutineExerciseSetKey, ROUTES } from '@/helperFiles/helperTypes'
 import { router } from 'expo-router'
 import React, { useState } from 'react'
@@ -26,28 +27,13 @@ export default function RoutineExerciseSet({ setIndex, exerciseSet, routineExerc
         [EXERCISETYPE.STRETCH]: { exerciseTypeKeys: [NewRoutineExerciseSetKey.TIME] },
     }
 
-    // set default values when populating text inputs
-    const initTempValues = (): Record<number, string> => {
-        const updateTempValues = inputCountMap[ExerciseTypes[exerciseTypeId]].exerciseTypeKeys.reduce((acc, key, index) => {
-            if (exerciseSet[key] && exerciseSet[key] < 0) {
-                acc[index] = ''
-            }
-            else {
-                acc[index] = exerciseSet[key]?.toString() ?? ''
-            }
-
-            return acc;
-
-        }, {} as Record<number, string>);
-
-        return updateTempValues
-    }
-
     const [routineExerciseSetElements] = useState(inputCountMap[ExerciseTypes[exerciseTypeId]])
-    const [tempValues, setTempValues] = useState<Record<number, string>>(initTempValues())
+    // Raw text as typed. The store has the numbers.
+    const [typedText, setTypedText] = useState<Partial<Record<keyof NewRoutineExerciseSet, string>>>({})
 
-    const onHandleChange = (index: number, text: string) => {
-        setTempValues((prev) => ({ ...prev, [index]: text }))
+    const onHandleChange = (key: keyof NewRoutineExerciseSet, text: string) => {
+        setTypedText((prev) => ({ ...prev, [key]: text }))
+        updateSet(setIndex, key, parseFloat(text))
     }
 
     const getSetType = () => {
@@ -80,12 +66,10 @@ export default function RoutineExerciseSet({ setIndex, exerciseSet, routineExerc
             {
                 Array.from(routineExerciseSetElements.exerciseTypeKeys).map((exerciseSetTypeKey, index) => (
                     <TextInput
-                        key={routineExercisePositionIndex.toString() + 'res' + index.toString()}
+                        key={exerciseSetTypeKey}
                         style={styles.routineExerciseSetDataText}
-                        value={tempValues[index]}
-                        onChangeText={(text) => { onHandleChange(index, text) }}
-                        onSubmitEditing={(e) => { updateSet(setIndex, exerciseSetTypeKey, parseFloat(e.nativeEvent.text)) }}
-                        onBlur={(e) => { updateSet(setIndex, exerciseSetTypeKey, parseFloat(tempValues[index])) }}
+                        value={getNumberInputText(typedText[exerciseSetTypeKey], exerciseSet[exerciseSetTypeKey] as number | undefined)}
+                        onChangeText={(text) => { onHandleChange(exerciseSetTypeKey, text) }}
                         placeholder='-'
                         placeholderTextColor={'#858585ff'}
                         keyboardType='number-pad'

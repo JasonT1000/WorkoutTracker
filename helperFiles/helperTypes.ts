@@ -33,6 +33,8 @@ export type ExerciseInfo = {
 }
 
 export type NewRoutineExercise = {
+    /** Identifies the card in lists. Never renumbered, never saved. */
+    clientKey: string
     positionIndex: number
     routineId: number
     exerciseId: number
@@ -43,6 +45,7 @@ export type NewRoutineExercise = {
 }
 
 export type NewRoutineExerciseSet = {
+    clientKey: string,
     routineExerciseId: number,
     exerciseSetTypeId: number,
     reps: number,
@@ -63,17 +66,22 @@ export enum NewRoutineExerciseSetKey {
 }
 
 export type NewWorkoutExercise = {
+    /** Identifies the card in lists. Never renumbered, never saved. */
+    clientKey: string
     positionIndex: number
     workoutId: number
     exerciseId: number
     restTimer: number
     notes: string
     workoutExerciseSets: NewWorkoutExerciseSet[]
-    previousExerciseSets: NewWorkoutExerciseSet[]
+    previousExerciseSets: PreviousExerciseSet[]
+    /** The note as copied from the routine, to tell whether it was edited. Never saved. */
+    routineNotes?: string
     exerciseInfo: ExerciseInfo
 }
 
 export type NewWorkoutExerciseSet = {
+    clientKey: string,
     workoutExerciseId: number,
     exerciseSetTypeId: number,
     reps: number,
@@ -85,6 +93,9 @@ export type NewWorkoutExerciseSet = {
     cardioProgramId?: number,
     isCompleted: boolean
 }
+
+/** A saved set, shown in the Previous column. */
+export type PreviousExerciseSet = Omit<NewWorkoutExerciseSet, 'clientKey'>
 
 export enum NewWorkoutExerciseSetKey {
     WORKOUTEXERCISEID = 'workoutExerciseId',

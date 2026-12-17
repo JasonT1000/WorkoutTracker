@@ -1,4 +1,4 @@
-import { NewWorkoutExercise, NewWorkoutExerciseSet, NewWorkoutExerciseSetKey } from "@/helperFiles/helperTypes";
+import { NewWorkoutExercise, NewWorkoutExerciseSet, NewWorkoutExerciseSetKey, PreviousExerciseSet } from "@/helperFiles/helperTypes";
 import { Float } from "react-native/Libraries/Types/CodegenTypes";
 
 export type State = {
@@ -17,7 +17,7 @@ export type Action =
     | { type: 'UPDATE_WORKOUTNOTES'; payload: { exerciseIndex: number, notes: string } }
     | { type: 'ADD_NEWWORKOUTEXERCISES'; payload: NewWorkoutExercise[] }
     | { type: 'SET_NEWWORKOUTEXERCISESFROMROUTINE'; payload: { routineId: number, workoutExercises: NewWorkoutExercise[] } }
-    | { type: 'REPLACE_NEWWORKOUTEXERCISES'; payload: NewWorkoutExercise[] }
+    | { type: 'SET_PREVIOUSEXERCISESETS'; payload: { clientKey: string, previousExerciseSets: PreviousExerciseSet[] }[] }
     | { type: 'REMOVE_NEWWORKOUTEXERCISE'; payload: { exerciseIndex: number } }
     | { type: 'ADD_NEWWORKOUTEXERCISESET'; payload: { newWorkoutExerciseIndex: number, newExerciseSet: NewWorkoutExerciseSet } }
     | { type: 'SET_NEWWORKOUTEXERCISESET'; payload: { newWorkoutExerciseIndex: number, setIndex: number, exerciseSet: NewWorkoutExerciseSet } }
@@ -25,11 +25,12 @@ export type Action =
     | { type: 'REMOVE_NEWWORKOUTEXERCISESET'; payload: { newWorkoutExerciseIndex: number, setIndex: number } }
     | { type: 'CLEAR_NEWWORKOUTEXERCISES' }
     | { type: 'RESET_NEWWORKOUT' }
+    | { type: 'RESET_EMPTY_WORKOUT' }
     | { type: 'UPDATE_WORKOUTSTARTDATETIME' };
 
 export const initialState: State = {
     routineId: -1,
-    datetime: new Date().toISOString(),
+    datetime: '',
     duration: 0,
     notes: '',
     workoutExercises: [],
@@ -41,7 +42,8 @@ export const reducer = (state: State, action: Action): State => {
         case "UPDATE_ROUTINEID":
             return { ...state, routineId: action.payload }
         case "UPDATE_WORKOUTDATE":
-            return { ...state, datetime: new Date().toISOString() }
+            // Dispatched on every focus, so only the first one in a workout sets the date
+            return state.datetime === '' ? { ...state, datetime: new Date().toISOString() } : state
         case "UPDATE_WORKOUTDURATION":
             return { ...state, duration: action.payload }
         case "UPDATE_WORKOUTNOTES":
@@ -50,8 +52,8 @@ export const reducer = (state: State, action: Action): State => {
             return { ...state, workoutExercises: [...state.workoutExercises, ...action.payload] }
         case "SET_NEWWORKOUTEXERCISESFROMROUTINE":
             return initNewWorkout(state, action.payload.routineId, action.payload.workoutExercises)
-        case "REPLACE_NEWWORKOUTEXERCISES":
-            return { ...state, workoutExercises: [...action.payload] }
+        case "SET_PREVIOUSEXERCISESETS":
+            return { ...state, workoutExercises: setPreviousExerciseSets(state, action.payload) }
         case "REMOVE_NEWWORKOUTEXERCISE":
             return { ...state, workoutExercises: removeExercise(state, action.payload.exerciseIndex) }
         case "ADD_NEWWORKOUTEXERCISESET":
@@ -66,6 +68,9 @@ export const reducer = (state: State, action: Action): State => {
             return { ...state, workoutExercises: [] }
         case "RESET_NEWWORKOUT":
             return { routineId: -1, datetime: '', duration: 0, notes: '', workoutExercises: [], startDatetime: -1 }
+        case "RESET_EMPTY_WORKOUT":
+            // Checked here, as the screen's blur callback only sees the state from mount
+            return state.workoutExercises.length === 0 ? initialState : state
         case "UPDATE_WORKOUTSTARTDATETIME":
             return { ...state, startDatetime: Date.now() }
         default:
@@ -74,10 +79,17 @@ export const reducer = (state: State, action: Action): State => {
 }
 
 const updateExerciseNotes = (state: State, exerciseIndex: number, newNotes: string): NewWorkoutExercise[] => {
-    let newStateWorkoutExercises = [...state.workoutExercises]
-    newStateWorkoutExercises[exerciseIndex].notes = newNotes
+    return state.workoutExercises.map(exercise =>
+        exercise.positionIndex === exerciseIndex ? { ...exercise, notes: newNotes } : exercise)
+}
 
-    return newStateWorkoutExercises
+// Matched by key, as the list can change while the previous sets are being loaded
+const setPreviousExerciseSets = (state: State, loaded: { clientKey: string, previousExerciseSets: PreviousExerciseSet[] }[]): NewWorkoutExercise[] => {
+    return state.workoutExercises.map(exercise => {
+        const match = loaded.find(item => item.clientKey === exercise.clientKey)
+
+        return match ? { ...exercise, previousExerciseSets: match.previousExerciseSets } : exercise
+    })
 }
 
 const initNewWorkout = (state: State, routineId: number, workoutExercises: NewWorkoutExercise[]): State => {
@@ -93,16 +105,10 @@ const removeExercise = (state: State, exerciseIndex: number): NewWorkoutExercise
 }
 
 const addExerciseSet = (state: State, newWorkoutExerciseIndex: number, newExerciseSet: NewWorkoutExerciseSet): NewWorkoutExercise[] => {
-    // const workoutExerciseIndex = state.workoutExercises.findIndex(re => re.positionIndex === newWorkoutExerciseIndex)
-
-    // if (workoutExerciseIndex >= 0) {
-    let newStateWorkoutExercises = [...state.workoutExercises]
-    newStateWorkoutExercises[newWorkoutExerciseIndex].workoutExerciseSets.push(newExerciseSet)
-
-    return newStateWorkoutExercises
-    // }
-
-    // return state.workoutExercises
+    return state.workoutExercises.map(exercise =>
+        exercise.positionIndex === newWorkoutExerciseIndex
+            ? { ...exercise, workoutExerciseSets: [...exercise.workoutExerciseSets, newExerciseSet] }
+            : exercise)
 }
 
 const setExerciseSet = (state: State, newWorkoutExerciseIndex: number, setIndex: number, newExerciseSet: NewWorkoutExerciseSet): NewWorkoutExercise[] => {

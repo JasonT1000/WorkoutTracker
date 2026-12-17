@@ -1,7 +1,7 @@
 import OptionsHeader from '@/components/OptionsHeader';
 import RoutineExercise from '@/components/Routines/RoutineExercise';
 import { DuplicateRoutineNameError, RoutineNotFoundError, saveRoutineToDb, updateRoutineInDb } from '@/db/inserts';
-import { getExerciseSetTypeId } from '@/helperFiles/helperFunctions';
+import { createClientKey, getExerciseSetTypeId } from '@/helperFiles/helperFunctions';
 import { Exercise, EXERCISESETTYPE, NewRoutineExercise, ROUTES } from '@/helperFiles/helperTypes';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -14,8 +14,7 @@ export default function Routine() {
   const { newExercises } = useLocalSearchParams()
   const state = useContext(StateContext)
   const dispatch = useContext(DispatchContext)
-  const [title, onChangeTitle] = useState(state.routineName)
-  const [expandedId, setExpandedId] = useState<number>(-1)
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
   //refs
   const flatListRef = useRef<FlatList>(null)
 
@@ -30,12 +29,14 @@ export default function Routine() {
 
       const formattedRoutineExercises: NewRoutineExercise[] = parsedExercises.map((exercise, index) => {
         const newRoutineExercise = {
+          clientKey: createClientKey(),
           positionIndex: exerciseStartingIndex,
           routineId: -1,
           exerciseId: exercise.id,
           restTimer: 0,
           notes: "",
           routineExerciseSets: [{
+            clientKey: createClientKey(),
             routineExerciseId: exercise.id,
             exerciseSetTypeId: getExerciseSetTypeId(EXERCISESETTYPE.NORMAL),
             reps: -1
@@ -57,8 +58,8 @@ export default function Routine() {
   }, [newExercises])
 
 
-  const updateExpandedId = (newId: number) => {
-    setExpandedId(newId)
+  const updateExpandedKey = (newKey: string | null) => {
+    setExpandedKey(newKey)
   }
 
   // const scrollToInput = (yOffset: number) => {
@@ -68,15 +69,15 @@ export default function Routine() {
   //   }
   // }
 
-  const updateRoutineTitle = () => {
-    dispatch({ type: 'UPDATE_ROUTINENAME', payload: title })
+  const updateRoutineTitle = (name: string) => {
+    dispatch({ type: 'UPDATE_ROUTINENAME', payload: name })
   }
 
   const saveRoutine = () => {
     if (state.routineName !== '' && state.routineExercises.length > 0) {
       try {
         if (state.routineId > 0) {
-          updateRoutineInDb(state.routineId, title, state.routineExercises)
+          updateRoutineInDb(state.routineId, state.routineName, state.routineExercises)
         }
         else {
           saveRoutineToDb(state.routineName, state.routineExercises)
@@ -146,12 +147,10 @@ export default function Routine() {
             <View>
               <TextInput
                 style={styles.routineTitleText}
-                onChangeText={onChangeTitle}
-                value={title}
+                onChangeText={updateRoutineTitle}
+                value={state.routineName}
                 placeholder='Routine title'
                 placeholderTextColor={'#858585ff'}
-                onSubmitEditing={updateRoutineTitle}
-                onBlur={updateRoutineTitle}
               />
             </View>
 
@@ -163,8 +162,8 @@ export default function Routine() {
                   ref={flatListRef}
                   keyboardShouldPersistTaps='never'
                   data={state.routineExercises}
-                  keyExtractor={(item) => item.positionIndex.toString() + item.routineExerciseSets.length.toString()}
-                  renderItem={({ item }) => <RoutineExercise routineExercise={item} flatListRef={flatListRef} expandedId={expandedId} updateExpandedId={updateExpandedId} showRoutineExerciseMenu={showRoutineExerciseMenu} />}
+                  keyExtractor={(item) => item.clientKey}
+                  renderItem={({ item }) => <RoutineExercise routineExercise={item} flatListRef={flatListRef} expandedKey={expandedKey} updateExpandedKey={updateExpandedKey} showRoutineExerciseMenu={showRoutineExerciseMenu} />}
                 />
                 {/* </KeyboardAvoidingView> */}
               </View>

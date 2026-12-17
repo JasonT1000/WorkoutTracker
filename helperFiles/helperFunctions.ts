@@ -1,4 +1,5 @@
 import {
+  ExerciseTypes,
   EXERCISESETTYPE,
   ExerciseSetTypes,
   EXERCISETYPE,
@@ -211,6 +212,94 @@ export const getWorkoutSaveErrors = (durationSeconds: number, exerciseCount: num
   }
 
   return errors;
+};
+
+let nextClientKey = 0;
+
+/** Creates an in-memory id for an exercise or set, to use as its React key. */
+export const createClientKey = (): string => `${Date.now()}-${nextClientKey++}`;
+
+type SetValues = { reps: number; weight?: number; distance?: number; time?: number };
+
+/**
+ * Whether a set has the values its exercise type needs to be ticked and saved.
+ * Bodyweight and weight need reps. Cardio and stretch ignore reps, as they are always stored with 1.
+ */
+export const hasRequiredSetValues = ({ reps, distance = 0, time = 0 }: SetValues, exerciseTypeId: number): boolean => {
+  switch (ExerciseTypes[exerciseTypeId]) {
+    case EXERCISETYPE.CARDIO:
+      return distance > 0 || time > 0;
+    case EXERCISETYPE.STRETCH:
+      return time > 0;
+    default:
+      return reps > 0;
+  }
+};
+
+/** Only ticked sets that have the values they need are saved. */
+export const isSetSaveable = (set: SetValues & { isCompleted: boolean }, exerciseTypeId: number): boolean =>
+  set.isCompleted && hasRequiredSetValues(set, exerciseTypeId);
+
+type ExerciseToSave = {
+  notes: string;
+  routineNotes?: string;
+  exerciseInfo: { name: string; exerciseTypeId: number };
+  workoutExerciseSets: (SetValues & { isCompleted: boolean })[];
+};
+
+/** Gets what saving the workout would leave out, as messages for the user to confirm. */
+export const getWorkoutSaveWarnings = (exercises: ExerciseToSave[]): string[] => {
+  let hasUntickedSets = false;
+  const missingValues = new Set<string>();
+  const droppedNotes = new Set<string>();
+
+  for (const { notes, routineNotes = "", exerciseInfo, workoutExerciseSets } of exercises) {
+    const name = toTitleCase(exerciseInfo.name);
+    let isSkipped = true;
+
+    for (const set of workoutExerciseSets) {
+      if (!set.isCompleted) hasUntickedSets = true;
+      else if (isSetSaveable(set, exerciseInfo.exerciseTypeId)) isSkipped = false;
+      else missingValues.add(name);
+    }
+
+    // A note copied from the routine is still in the routine, so only warn about what was typed
+    const note = notes.trim();
+    if (isSkipped && note !== "" && note !== routineNotes.trim()) droppedNotes.add(name);
+  }
+
+  const warnings: string[] = [];
+
+  if (hasUntickedSets) {
+    warnings.push("There are some sets that are not completed yet. Incomplete sets will not be saved.");
+  }
+  if (missingValues.size > 0) {
+    warnings.push(`Ticked sets with missing values will not be saved: ${[...missingValues].join(", ")}.`);
+  }
+  if (droppedNotes.size > 0) {
+    warnings.push(`Notes on skipped exercises will be lost: ${[...droppedNotes].join(", ")}. Cancel if you want to keep them.`);
+  }
+
+  return warnings;
+};
+
+/**
+ * Gets the text for a number input whose value is written to the store on every key.
+ * The typed text is kept while it means the same number as the store, so "22." and "7.0" aren't
+ * reformatted mid-typing. Otherwise the store wins, e.g. after tapping Previous.
+ *
+ * @param typedText - What was last typed into the input, if anything.
+ * @param value - The value in the store. Negative, NaN and undefined all mean empty.
+ */
+export const getNumberInputText = (typedText: string | undefined, value: number | undefined): string => {
+  const storedText = value !== undefined && value >= 0 ? value.toString() : '';
+
+  if (typedText === undefined) return storedText;
+
+  const typed = parseFloat(typedText);
+  const typedAsStored = typed >= 0 ? typed.toString() : '';
+
+  return typedAsStored === storedText ? typedText : storedText;
 };
 
 /** Joins save errors into one sentence, e.g. "Minimum workout time is 5 seconds and you have no completed sets". */

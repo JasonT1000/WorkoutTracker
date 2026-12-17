@@ -5,6 +5,8 @@ export type State = {
     routineId: number,
     routineName: string,
     routineExercises: NewRoutineExercise[]
+    /** Changed since it was opened, so ask before replacing it */
+    isDirty: boolean
 }
 
 export type Action =
@@ -23,9 +25,17 @@ export const initialState: State = {
     routineId: -1,
     routineName: '',
     routineExercises: [],
+    isDirty: false,
 }
 
 export const reducer = (state: State, action: Action): State => {
+    const newState = updateState(state, action)
+    const isFreshDraft = action.type === 'SET_NEWROUTINE' || action.type === 'RESET_NEWROUTINE'
+
+    return { ...newState, isDirty: !isFreshDraft }
+}
+
+const updateState = (state: State, action: Action): State => {
     switch (action.type) {
         case "UPDATE_ROUTINENAME":
             return { ...state, routineName: action.payload }
@@ -34,7 +44,7 @@ export const reducer = (state: State, action: Action): State => {
         case "REPLACE_NEWROUTINEEXERCISES":
             return { ...state, routineExercises: [...action.payload] }
         case "SET_NEWROUTINE":
-            return { routineId: action.payload.id, routineName: action.payload.name, routineExercises: [...action.payload.exercises] }
+            return { ...initialState, routineId: action.payload.id, routineName: action.payload.name, routineExercises: [...action.payload.exercises] }
         case "REMOVE_NEWROUTINEEXERCISE":
             return { ...state, routineExercises: deleteExercise(state, action.payload.routineExerciseIndex, action.payload.routineExerciseId) }
         case "ADD_NEWROUTINEEXERCISESET":
@@ -46,7 +56,7 @@ export const reducer = (state: State, action: Action): State => {
         case "CLEAR_NEWROUTINEEXERCISES":
             return { ...state, routineExercises: [] }
         case "RESET_NEWROUTINE":
-            return { routineId: -1, routineName: '', routineExercises: [] }
+            return initialState
         default:
             return state;
     }
@@ -61,16 +71,10 @@ const deleteExercise = (state: State, routineExerciseIndex: number, routineExerc
 }
 
 const addExerciseSet = (state: State, newRoutineExerciseIndex: number, newExerciseSet: NewRoutineExerciseSet): NewRoutineExercise[] => {
-    const routineExerciseIndex = state.routineExercises.findIndex(re => re.positionIndex === newRoutineExerciseIndex)
-
-    if (routineExerciseIndex >= 0) {
-        let newStateRoutineExercises = [...state.routineExercises]
-        newStateRoutineExercises[routineExerciseIndex].routineExerciseSets.push(newExerciseSet)
-
-        return newStateRoutineExercises
-    }
-
-    return state.routineExercises
+    return state.routineExercises.map(exercise =>
+        exercise.positionIndex === newRoutineExerciseIndex
+            ? { ...exercise, routineExerciseSets: [...exercise.routineExerciseSets, newExerciseSet] }
+            : exercise)
 }
 
 const updateExerciseSet = (state: State, newRoutineExerciseIndex: number, setIndex: number, field: keyof NewRoutineExerciseSet, value: number | Float): NewRoutineExercise[] => {

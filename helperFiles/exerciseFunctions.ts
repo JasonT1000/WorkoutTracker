@@ -3,6 +3,8 @@ import { StyleSheet, Text } from 'react-native';
 import { formatTime } from "./helperFunctions";
 import { EXERCISESETTYPE, ExerciseSetTypes, EXERCISETYPE, ExerciseTypes, NewRoutineExerciseSet, NewWorkoutExerciseSet } from "./helperTypes";
 
+type DisplayedSet = Omit<NewWorkoutExerciseSet, 'clientKey'> | Omit<NewRoutineExerciseSet, 'clientKey'>
+
 /**
  * Creates a component for a Workout/Routine exercise that displays its set information. The component
  * is styled differently depending on its type id. 
@@ -11,7 +13,7 @@ import { EXERCISESETTYPE, ExerciseSetTypes, EXERCISETYPE, ExerciseTypes, NewRout
  * @param setIndex Index of set
  * @returns 
  */
-export const getSetTypeComponent = (exerciseSet: NewWorkoutExerciseSet | NewRoutineExerciseSet, exerciseTypeId: number, setIndex: number) => {
+export const getSetTypeComponent = (exerciseSet: DisplayedSet, exerciseTypeId: number, setIndex: number) => {
     const exerciseSetTypeInfo = ExerciseSetTypes[exerciseSet.exerciseSetTypeId]
     let setText = getSetInfoText(exerciseSet, exerciseTypeId)
 
@@ -40,7 +42,7 @@ export const getSetTypeComponent = (exerciseSet: NewWorkoutExerciseSet | NewRout
  * @param exerciseTypeId the type of the exercise eg 'Normal, Warmup, Left, Right' etc
  * @returns exercise set string
  */
-export const getSetInfoText = (exerciseSet: NewWorkoutExerciseSet | NewRoutineExerciseSet, exerciseTypeId: number): string => {
+export const getSetInfoText = (exerciseSet: DisplayedSet, exerciseTypeId: number): string => {
     let reps: string = '- reps';
     let time: string = '0min';
 

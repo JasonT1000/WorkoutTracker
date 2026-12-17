@@ -15,6 +15,7 @@ describe('exerciseFunctions', () => {
 
     test('should return formatted reps text for bodyweight exercises', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 10,
@@ -30,6 +31,7 @@ describe('exerciseFunctions', () => {
 
     test('should return weight and reps for weight exercises', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 8,
@@ -45,6 +47,7 @@ describe('exerciseFunctions', () => {
 
     test('should return distance and time for cardio exercises', () => {
       const exerciseSet: NewRoutineExerciseSet = {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 0,
@@ -59,6 +62,7 @@ describe('exerciseFunctions', () => {
 
     test('should return formatted time for stretch exercises', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 0,
@@ -73,6 +77,7 @@ describe('exerciseFunctions', () => {
 
     test('should handle singular rep (1 rep) correctly', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 1,
@@ -85,6 +90,7 @@ describe('exerciseFunctions', () => {
 
     test('should handle plural reps (multiple reps) correctly', () => {
       const exerciseSet: NewRoutineExerciseSet = {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 15,
@@ -96,6 +102,7 @@ describe('exerciseFunctions', () => {
 
     test('should handle negative or zero reps with default text', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: -1,
@@ -109,6 +116,7 @@ describe('exerciseFunctions', () => {
     test('should handle missing optional fields (weight, distance, time)', () => {
       // Weight exercise without weight
       const weightExerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 10,
@@ -121,6 +129,7 @@ describe('exerciseFunctions', () => {
 
       // Cardio exercise without distance, with time only
       const cardioExerciseSet: NewRoutineExerciseSet = {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 0,
@@ -134,6 +143,7 @@ describe('exerciseFunctions', () => {
 
     test('should return default message for unknown exercise types', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 10,
@@ -146,6 +156,7 @@ describe('exerciseFunctions', () => {
 
     test('should handle cardio exercise with distance of 0 correctly', () => {
       const exerciseSet: NewRoutineExerciseSet = {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 1,
         reps: 0,
@@ -162,6 +173,7 @@ describe('exerciseFunctions', () => {
   describe('getSetTypeComponent', () => {
     test('should return React component with set index for NORMAL set type', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 1, // NORMAL
         reps: 10,
@@ -179,6 +191,7 @@ describe('exerciseFunctions', () => {
 
     test('should return React component with shortcode for WARMUP set type', () => {
       const exerciseSet: NewRoutineExerciseSet = {
+        clientKey: 'set',
         routineExerciseId: 1,
         exerciseSetTypeId: 2, // WARMUP
         reps: 5,
@@ -195,6 +208,7 @@ describe('exerciseFunctions', () => {
 
     test('should return React component with shortcode for FAILURE set type', () => {
       const exerciseSet: NewWorkoutExerciseSet = {
+        clientKey: 'set',
         workoutExerciseId: 1,
         exerciseSetTypeId: 6, // FAILURE
         reps: 12,

@@ -7,9 +7,10 @@ import { DispatchContext, StateContext } from '../state/workout/workoutExerciseC
 
 type InfoContainerProps = {
   isDiscardingWorkoutRef: React.RefObject<boolean>
+  isOpeningPickerRef: React.RefObject<boolean>
   latestDurationRef: React.RefObject<number>;
 }
-export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef} : InfoContainerProps) {
+export default function InfoContainer({isDiscardingWorkoutRef, isOpeningPickerRef, latestDurationRef} : InfoContainerProps) {
   //context
   const state = useContext(StateContext)
   const dispatch = useContext(DispatchContext)
@@ -19,6 +20,7 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
 
   //state
   const [duration, setDuration] = useState<number>(state.duration)
+  const [focusCount, setFocusCount] = useState<number>(0)
   
   // Start timer
   useEffect(() => {
@@ -54,17 +56,20 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
     }
   }, [])
 
+  // Find elapsed time from when navigated away from workout page to when it was opened again
+  const getElapsed = () => {
+    return getElapsedSeconds(state.startDatetime, Date.now())
+  }
+
   // When navigating away from this page store current duration and set a start datetime when we navigate away from this page
   // Timestamp based so dont have to keep a timer going in the background when page loses focus
   useFocusEffect(
     useCallback(() => {
       // Invoked whenever the route is focused.
-      if (state.startDatetime > 0) {
-        setDuration(state.duration + getElapsed())
-      }
-      if (state.datetime === '') {
-        dispatch({ type: 'UPDATE_WORKOUTDATE' })
-      }
+      isOpeningPickerRef.current = false
+      setFocusCount(count => count + 1)
+      // The reducer checks if it's already set, as this callback only sees the state from mount
+      dispatch({ type: 'UPDATE_WORKOUTDATE' })
   
       // Return function is invoked whenever the route gets out of focus.
       return () => {
@@ -74,10 +79,25 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
         else {
         dispatch({ type: 'UPDATE_WORKOUTDURATION', payload: latestDurationRef.current })
         dispatch({ type: 'UPDATE_WORKOUTSTARTDATETIME' })
+
+        // Leaving an empty workout ends it, unless it's to pick its exercises
+        if (!isOpeningPickerRef.current) {
+          dispatch({ type: 'RESET_EMPTY_WORKOUT' })
+        }
         }
       };
     }, []),
   );
+
+  // Set the timer from the store after focusing. It can't be done in the focus callback, as that only
+  // sees the state from mount, and a screen left underneath can outlive a reset.
+  useEffect(() => {
+    if (focusCount > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDuration(state.startDatetime > 0 ? state.duration + getElapsed() : state.duration)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusCount])
 
   // Store current datetime from async storage and store it for when app becomes active again
   const recordCurrentTime = async () => {
@@ -89,11 +109,6 @@ export default function InfoContainer({isDiscardingWorkoutRef, latestDurationRef
       Alert.alert("Couldnt set current time", "before app went to background")
     }
   }
-
-    // Find elapsed time from when navigated away from workout page to when it was opened again
-  const getElapsed = () => {
-    return getElapsedSeconds(state.startDatetime, Date.now())
-  };
 
   // Read datetime stored in async storage and calculate the elapsed time and add it to the current duration
   const updateDurationWithElapsedTime = async () => {
