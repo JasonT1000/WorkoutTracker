@@ -61,7 +61,7 @@ export default function CardioPrograms() {
             }
 
             //route back to return route
-            router.replace({ pathname: returnRoute as ROUTES })
+            router.dismissTo({ pathname: returnRoute as ROUTES })
             // }
         }
 

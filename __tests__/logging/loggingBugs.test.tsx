@@ -15,28 +15,7 @@ import { join } from 'path';
 import React, { useContext, useLayoutEffect } from 'react';
 import { Alert, AlertButton } from 'react-native';
 
-jest.mock('expo-sqlite', () => {
-  const { DatabaseSync } = jest.requireActual('node:sqlite');
-  const raw = new DatabaseSync(':memory:');
-  const run = (sql: string, params: unknown[], asArrays: boolean) => {
-    const statement = raw.prepare(sql);
-    if (asArrays) statement.setReturnArrays(true);
-    if (statement.columns().length) {
-      const rows = statement.all(...params);
-      return { getAllSync: () => rows, getFirstSync: () => rows[0] ?? null, changes: 0 };
-    }
-    const result = statement.run(...params);
-    return { changes: result.changes, lastInsertRowId: result.lastInsertRowid, getAllSync: () => [], getFirstSync: () => null };
-  };
-  const sqlite = {
-    execSync: (sql: string) => raw.exec(sql),
-    prepareSync: (sql: string) => ({
-      executeSync: (params: unknown[]) => run(sql, params, false),
-      executeForRawResultSync: (params: unknown[]) => run(sql, params, true),
-    }),
-  };
-  return { openDatabaseSync: () => sqlite, useSQLiteContext: () => sqlite, addDatabaseChangeListener: jest.fn() };
-});
+jest.mock('expo-sqlite', () => jest.requireActual('../../testUtils/memorySqlite').createSqliteMock());
 jest.mock('expo-sqlite/kv-store', () => ({ setItem: jest.fn(), getItem: jest.fn() }));
 
 let mockParams: Record<string, string> = {};
@@ -44,13 +23,13 @@ const mockFocused = new Set<() => void>();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
-    router: { replace: jest.fn(), navigate: jest.fn() },
+    router: { dismissTo: jest.fn(), navigate: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => () => void) => useEffect(() => {
       let blur = effect();
-      const refocus = () => { blur(); blur = effect(); };
+      const refocus = () => { blur?.(); blur = effect(); };
       mockFocused.add(refocus);
-      return () => { mockFocused.delete(refocus); blur(); };
+      return () => { mockFocused.delete(refocus); blur?.(); };
     }, [effect]),
   };
 });

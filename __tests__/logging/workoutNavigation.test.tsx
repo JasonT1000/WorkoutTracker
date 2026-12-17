@@ -144,23 +144,24 @@ it('keeps a workout that has exercises', async () => {
   expect(workout.datetime).toContain('T08:00');
 });
 
-it('restarts the timer on a copy of the screen that was left underneath', async () => {
-  await openPicker();
-  await tap('Cancel'); // the picker replaces itself with a second workout screen
-  await tap('Cancel');
-  expect(workout.datetime).toBe('');
-
-  setClock('18:00');
-  await back();
-  expect(workout.datetime).toContain('T18:00');
-  expect(timer()).toMatch(/^(0hr )?(0min )?0s$/);
-});
-
-it('restarts the timer when back goes from one copy of an empty workout to the other', async () => {
+it('leaves no second screen when the picker is cancelled', async () => {
   await openPicker();
   await tap('Cancel');
   setClock('08:30');
   await back();
-  expect(workout.datetime).toContain('T08:30');
+  expect(workout.datetime).toBe('');
+  expect(screen.queryByText('Duration')).toBeNull();
+
+  setClock('18:00');
+  await tap('New Workout button');
+  expect(workout.datetime).toContain('T18:00');
   expect(timer()).toMatch(/^(0hr )?(0min )?0s$/);
+});
+
+it('leaves no second screen when Cancel follows a visit to the picker', async () => {
+  await openPicker();
+  await tap('Cancel');
+  await tap('Cancel');
+  expect(workout.datetime).toBe('');
+  expect(router.canGoBack()).toBe(false);
 });

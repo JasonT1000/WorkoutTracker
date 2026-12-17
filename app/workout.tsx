@@ -14,7 +14,7 @@ import { DispatchContext, StateContext } from '../state/workout/workoutExerciseC
 
 export default function Workout() {
   //search params
-  const { newExercises } = useLocalSearchParams()
+  const { newExercises, addedAt } = useLocalSearchParams()
   //context
   const state = useContext(StateContext)
   const dispatch = useContext(DispatchContext)
@@ -33,7 +33,7 @@ export default function Workout() {
     if (newExercises) {
       setNewExercises()
     }
-  }, [newExercises])
+  }, [newExercises, addedAt])
 
   // Changes whenever exercises are added, removed or replaced, but not when their values change
   const exerciseListKey = state.workoutExercises.map(exercise => exercise.clientKey).join()
@@ -114,6 +114,9 @@ export default function Workout() {
   // }
 
   const saveNewWorkout = () => {
+    // Already saved or discarded. Save can still be tapped until the screen has gone.
+    if (isDiscardingWorkoutRef.current) return
+
     const completed = getCompletedSetCount()
     const warnings = getWorkoutSaveWarnings(state.workoutExercises)
     const errors = getWorkoutSaveErrors(latestDurationRef.current, state.workoutExercises.length, completed)
@@ -147,6 +150,9 @@ export default function Workout() {
   }
 
   const saveWorkout = () => {
+    // Again here, as a double tap can open two confirmations
+    if (isDiscardingWorkoutRef.current) return
+
     try {
       saveWorkoutToDb({
         routineId: state.routineId,
@@ -162,7 +168,7 @@ export default function Workout() {
 
     dispatch({ type: 'RESET_NEWWORKOUT' })
     isDiscardingWorkoutRef.current = true
-    router.replace(ROUTES.HOME)
+    router.dismissTo(ROUTES.HOME)
   }
 
   const removeExercise = (exerciseIndex: number, exerciseName: string) => {
@@ -187,7 +193,7 @@ export default function Workout() {
         text: 'Discard Workout', style: 'cancel', onPress: () => {
           // dispatch({ type: 'RESET_NEWWORKOUT' })
           isDiscardingWorkoutRef.current = true
-          router.replace(ROUTES.HOME)
+          router.dismissTo(ROUTES.HOME)
         }
       },
       { text: 'Cancel', style: 'default' }

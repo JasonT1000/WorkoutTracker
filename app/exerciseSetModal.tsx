@@ -1,7 +1,8 @@
+import { useCloseSheet } from '@/hooks/useCloseSheet';
 import { getExerciseSetTypeId, toTitleCase } from '@/helperFiles/helperFunctions';
 import { EXERCISESETTYPE, ExerciseSetTypes, NewRoutineExerciseSetKey, ROUTES } from '@/helperFiles/helperTypes';
 import Feather from "@react-native-vector-icons/feather";
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useContext } from 'react';
 import { StyleSheet, Text, TouchableNativeFeedback, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -17,6 +18,7 @@ export default function ExerciseSetModal() {
     const workoutDispatch = useContext(WorkoutDispatchContext)
     const translateY = useSharedValue(0);
     const isClosing = useSharedValue(false)
+    const { canClose, closeSheet } = useCloseSheet()
 
 
     const pan = Gesture.Pan().onChange(event => {
@@ -37,7 +39,7 @@ export default function ExerciseSetModal() {
                 { duration: 100, easing: Easing.linear },
                 (finished) => {
                     if (finished) {
-                        runOnJS(router.dismiss)()
+                        runOnJS(closeSheet)()
                     }
                 }
             )
@@ -57,6 +59,7 @@ export default function ExerciseSetModal() {
     })
 
     const UpdateExerciseSetType = (exerciseType: EXERCISESETTYPE) => {
+        if (!canClose()) return
         console.log("updateExerciseSEtType 1")
 
         if (currentRoute === ROUTES.ROUTINE) {
@@ -82,10 +85,11 @@ export default function ExerciseSetModal() {
             })
         }
 
-        router.dismiss()
+        closeSheet()
     }
 
     const removeExerciseSet = () => {
+        if (!canClose()) return
         console.log("remove Exercise Set")
         if (currentRoute === ROUTES.ROUTINE) {
             routineDispatch({
@@ -104,7 +108,7 @@ export default function ExerciseSetModal() {
             })
         }
 
-        router.dismiss()
+        closeSheet()
     }
 
     return (

@@ -7,9 +7,9 @@ import { DispatchContext as RoutineDispatchContext, StateContext as RoutineState
 import { DispatchContext as WorkoutDispatchContext, StateContext as WorkoutStateContext } from '@/state/workout/workoutExerciseContext';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 type RoutineExerciseInfo =
@@ -51,11 +51,17 @@ export default function useRoutines() {
     const [routines, setRoutines] = useState<schema.Routine[]>([]);
     const [routineExercises, setRoutineExercises] = useState<RoutineExerciseInfo>({});
     const [isLoading, setIsLoading] = useState(true);
+    // Home stays visible and tappable while the next screen animates over it, so a second tap on
+    // Start Routine would find the workout the first one just started.
+    const canStartRef = useRef(true);
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
+        canStartRef.current = true;
         initRoutineList();
+
+        return () => { canStartRef.current = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, []));
 
     const initRoutineList = async () => {
         const routines = await drizzleDb.query.routine.findMany();
@@ -172,6 +178,8 @@ export default function useRoutines() {
     };
 
     const startRoutine = async (routineId: number) => {
+        if (!canStartRef.current) return;
+
         // Not duration: it is only stored when the workout screen loses focus
         if (workoutState.workoutExercises.length > 0) {
             confirmDiscard('Workout in progress', 'Discard the current workout?', () => replaceWorkout(routineId));
@@ -182,8 +190,20 @@ export default function useRoutines() {
     };
 
     const replaceWorkout = async (routineId: number) => {
+        // Again here, as a double tap can open two confirmations
+        if (!canStartRef.current) return;
+        canStartRef.current = false; // before the await, until home is focused again
         const formattedExercises = getFormattedRoutineExercises(routineId);
-        const formattedExerciseSets = await getFormattedRoutineExerciseSets(routineId, formattedExercises);
+        let formattedExerciseSets: Record<number, schema.RoutineExerciseSet[]>;
+
+        try {
+            formattedExerciseSets = await getFormattedRoutineExerciseSets(routineId, formattedExercises);
+        } catch (error) {
+            canStartRef.current = true;
+            console.warn('Failed to start routine', error);
+            Alert.alert('Something went wrong', 'Your routine could not be started. Please try again.');
+            return;
+        }
         const newWorkoutExercises = convertToWorkoutExercises(formattedExercises, formattedExerciseSets);
 
         workoutDispatch?.({
@@ -194,7 +214,7 @@ export default function useRoutines() {
             }
         });
 
-        router.replace({ pathname: ROUTES.WORKOUT });
+        router.navigate({ pathname: ROUTES.WORKOUT });
     };
 
     const convertToRoutineSets = (sets: schema.RoutineExerciseSet[] | undefined): NewRoutineExerciseSet[] => {
@@ -260,7 +280,7 @@ export default function useRoutines() {
             }
         });
 
-        router.replace({ pathname: ROUTES.ROUTINE });
+        router.navigate({ pathname: ROUTES.ROUTINE });
     };
 
     const deleteRoutine = async (routineId: number, routineName: string) => {

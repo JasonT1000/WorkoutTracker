@@ -11,12 +11,13 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { DispatchContext, StateContext } from '../state/routine/routineExerciseContext';
 
 export default function Routine() {
-  const { newExercises } = useLocalSearchParams()
+  const { newExercises, addedAt } = useLocalSearchParams()
   const state = useContext(StateContext)
   const dispatch = useContext(DispatchContext)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   //refs
   const flatListRef = useRef<FlatList>(null)
+  const hasSavedRef = useRef(false)
 
   useEffect(() => {
     if (newExercises) {
@@ -55,7 +56,7 @@ export default function Routine() {
       dispatch({ type: 'ADD_NEWROUTINEEXERCISE', payload: formattedRoutineExercises })
     }
 
-  }, [newExercises])
+  }, [newExercises, addedAt])
 
 
   const updateExpandedKey = (newKey: string | null) => {
@@ -74,6 +75,9 @@ export default function Routine() {
   }
 
   const saveRoutine = () => {
+    // Save can still be tapped until the screen has gone
+    if (hasSavedRef.current) return
+
     if (state.routineName !== '' && state.routineExercises.length > 0) {
       try {
         if (state.routineId > 0) {
@@ -96,8 +100,9 @@ export default function Routine() {
         return
       }
 
+      hasSavedRef.current = true
       dispatch({ type: 'RESET_NEWROUTINE' })
-      router.replace(ROUTES.HOME)
+      router.dismissTo(ROUTES.HOME)
     }
     else {
       if (state.routineName === '' && state.routineExercises.length < 1) {
@@ -118,7 +123,7 @@ export default function Routine() {
         text: 'Discard Routine', style: 'cancel', onPress: () => {
           dispatch({ type: 'RESET_NEWROUTINE' })
           // isDiscardingWorkoutRef.current = true
-          router.replace(ROUTES.HOME)
+          router.dismissTo(ROUTES.HOME)
         }
       },
       { text: 'Cancel', style: 'default' }

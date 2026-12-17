@@ -33,7 +33,7 @@ export default function OptionsHeader({ title, cancelButtonRoute, save }: Option
     return (
         <View style={styles.optionsHeader}>
             <TouchableNativeFeedback
-                onPress={() => { router.replace(cancelButtonRoute) }}
+                onPress={() => { router.dismissTo(cancelButtonRoute) }}
                 background={TouchableNativeFeedback.Ripple('#2c2c2cff', false)}>
                 <View style={styles.cancelButton}>
                     <Text style={styles.cancelButtonText}>Cancel</Text>

@@ -1,7 +1,7 @@
-import { dbInsertCardioProgram } from '@/db/inserts';
+import { dbInsertCardioProgram, DuplicateCardioProgramNameError } from '@/db/inserts';
+import { useCloseSheet } from '@/hooks/useCloseSheet';
 import FontAwesome5 from "@react-native-vector-icons/fontawesome5";
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableNativeFeedback, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -14,6 +14,8 @@ export default function CardioProgramModal() {
     const [cardioProgramName, setCardioProgramName] = useState<string>('')
     const translateY = useSharedValue(0);
     const isClosing = useSharedValue(false)
+    const { canClose, closeSheet } = useCloseSheet()
+    const isSavingRef = useRef(false)
 
 
     const pan = Gesture.Pan().onChange(event => {
@@ -34,7 +36,7 @@ export default function CardioProgramModal() {
                 { duration: 100, easing: Easing.linear },
                 (finished) => {
                     if (finished) {
-                        runOnJS(router.dismiss)()
+                        runOnJS(closeSheet)()
                     }
                 }
             )
@@ -53,10 +55,25 @@ export default function CardioProgramModal() {
         }
     })
 
-    const saveCardioProgram = () => {
+    const saveCardioProgram = async () => {
+        if (isSavingRef.current || !canClose()) return
+
         if (cardioProgramName !== '') {
-            dbInsertCardioProgram(cardioProgramName)
-            router.dismiss()
+            isSavingRef.current = true
+            try {
+                await dbInsertCardioProgram(cardioProgramName)
+                closeSheet()
+            } catch (error) {
+                if (error instanceof DuplicateCardioProgramNameError) {
+                    Alert.alert('Whoopsie doodle', 'A cardio program with that name already exists')
+                }
+                else {
+                    console.warn('Failed to save cardio program', error)
+                    Alert.alert('Something went wrong', 'Your cardio program could not be saved. Please try again.')
+                }
+            } finally {
+                isSavingRef.current = false
+            }
         }
         else {
             Alert.alert('Oi cuzzy, the cardio program needs a name!')

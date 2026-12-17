@@ -3,7 +3,7 @@ import OptionsHeader from "@/components/OptionsHeader";
 import { ExerciseWithBodyAreas, ROUTES } from "@/helperFiles/helperTypes";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
     StyleSheet,
     Text,
@@ -17,6 +17,8 @@ export default function Exercises() {
   const { returnRoute } = useLocalSearchParams();
   const [exercises, setExercises] = useState<ExerciseWithBodyAreas[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  // Add can still be tapped while the picker closes, which would add the exercises again
+  const hasReturnedRef = useRef(false);
 
   const addExercise = (exerciseInfo: ExerciseWithBodyAreas) => {
     // console.log("adding exercise")
@@ -38,6 +40,9 @@ export default function Exercises() {
   // }
 
   const returnExercises = () => {
+    if (hasReturnedRef.current) return;
+    hasReturnedRef.current = true;
+
     const parsedExercises = exercises.map((exercise) => {
       return {
         id: exercise.id,
@@ -47,9 +52,10 @@ export default function Exercises() {
       };
     });
 
-    router.replace({
+    router.dismissTo({
       pathname: returnRoute as ROUTES,
-      params: { newExercises: JSON.stringify(parsedExercises) },
+      // addedAt makes each return new, so the same exercise can be added again
+      params: { newExercises: JSON.stringify(parsedExercises), addedAt: Date.now().toString() },
     });
   };
 

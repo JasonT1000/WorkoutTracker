@@ -23,6 +23,13 @@ export class DuplicateRoutineNameError extends Error {
     }
 }
 
+export class DuplicateCardioProgramNameError extends Error {
+    constructor(name: string) {
+        super(`A cardio program named "${name}" already exists`);
+        this.name = 'DuplicateCardioProgramNameError';
+    }
+}
+
 // Drizzle wraps driver errors, so check the whole cause chain for SQLite's message.
 const isUniqueConstraintError = (error: unknown): boolean => {
     let current: unknown = error;
@@ -115,7 +122,12 @@ export const updateRoutineInDb = (routineId: number, name: string, exercises: Ne
 };
 
 export const dbInsertCardioProgram = async (cProgramName: string) => {
-    return await db.insert(cardioProgram).values({ name: cProgramName }).returning({ cProgramId: cardioProgram.id })
+    try {
+        return await db.insert(cardioProgram).values({ name: cProgramName }).returning({ cProgramId: cardioProgram.id })
+    } catch (error) {
+        if (isUniqueConstraintError(error)) throw new DuplicateCardioProgramNameError(cProgramName);
+        throw error;
+    }
 }
 
 // --------------------------- Workouts ---------------------------

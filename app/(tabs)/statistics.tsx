@@ -125,7 +125,7 @@ export default function Statistics() {
         </TouchableNativeFeedback>
         <TouchableNativeFeedback
           onPress={() => {
-            router.push(ROUTES.EXERCISEPROGRESS);
+            router.navigate(ROUTES.EXERCISEPROGRESS);
           }}
           background={TouchableNativeFeedback.Ripple("#5c5b5bff", false)}
         >
